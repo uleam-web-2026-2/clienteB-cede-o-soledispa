@@ -14,8 +14,47 @@
   let password = ''
   let sessionEmail = ''
   let submittingAuth = false
+  const FILTER_KEY = 'roses-lolas.pedidos.filtro'
+  let orderFilter: 'todos' | Pedido['estado'] = 'todos'
+  const estados: Pedido['estado'][] = ['recibido', 'confirmado', 'en_preparacion', 'listo']
+  const siguienteEstado: Partial<Record<Pedido['estado'], Pedido['estado']>> = {
+    recibido: 'confirmado',
+    confirmado: 'en_preparacion',
+    en_preparacion: 'listo',
+  }
 
-  async function loadOrders() {
+  function hasHttpStatus(error: unknown, status: number): boolean {
+    if (typeof error !== 'object' || error === null) return false
+    if ('status' in error && error.status === status) return true
+    return status === 401 && 'code' in error &&
+      (error.code === 'PGRST301' || error.code === '401')
+  }
+
+  $: filteredOrders = orderFilter === 'todos'
+    ? orders
+    : orders.filter((order) => order.estado === orderFilter)
+
+  function isEstado(value: string): value is Pedido['estado'] {
+    return estados.includes(value as Pedido['estado'])
+  }
+
+  function readOrderFilter(): void {
+    const stored = localStorage.getItem(FILTER_KEY)
+    orderFilter = stored === 'todos' || (stored !== null && isEstado(stored))
+      ? stored as typeof orderFilter
+      : 'todos'
+  }
+
+  function setOrderFilter(value: string): void {
+    orderFilter = value === 'todos' || isEstado(value) ? value : 'todos'
+    localStorage.setItem(FILTER_KEY, orderFilter)
+  }
+
+  function handleFilterChange(event: Event): void {
+    setOrderFilter((event.currentTarget as HTMLSelectElement).value)
+  }
+
+  async function loadOrders(retriedWithoutSession = false): Promise<void> {
     loading = true
     errorMessage = ''
     const { data, error } = await supabase
@@ -24,6 +63,13 @@
       .order('creado_en', { ascending: false })
 
     if (error) {
+      if (hasHttpStatus(error, 401) && !retriedWithoutSession) {
+        await supabase.auth.signOut({ scope: 'local' })
+        sessionEmail = ''
+        authMessage = 'Su sesión venció. Inicia sesión otra vez.'
+        await loadOrders(true)
+        return
+      }
       errorMessage = `No se pudieron cargar los pedidos: ${error.message}`
       orders = []
     } else {
@@ -34,6 +80,38 @@
 
   async function showOrder(order: Pedido) {
     selectedOrder = order
+  }
+
+  async function changeOrderStatus(order: Pedido): Promise<void> {
+    const nextStatus = siguienteEstado[order.estado]
+    if (!nextStatus) return
+
+    errorMessage = ''
+    const { data, error } = await supabase
+      .from('pedidos')
+      .update({ estado: nextStatus })
+      .eq('id', order.id)
+      .eq('estado', order.estado)
+      .select('*, cliente:clientes(*), ramo:ramos(*), personalizacion:personalizaciones(*), detalle_pedido:detalles_pedido(*)')
+      .maybeSingle()
+
+    if (error) {
+      if (hasHttpStatus(error, 401)) {
+        await supabase.auth.signOut({ scope: 'local' })
+        sessionEmail = ''
+        authMessage = 'Su sesión venció. Inicia sesión otra vez.'
+      }
+      errorMessage = `No se pudo cambiar el estado: ${error.message}`
+      return
+    }
+
+    if (!data) {
+      await loadOrders()
+      errorMessage = 'El pedido cambió en otra pantalla. Se actualizó el listado; revisa su nuevo estado.'
+      return
+    }
+
+    orders = orders.map((current) => current.id === order.id ? data as Pedido : current)
   }
 
   async function signIn() {
@@ -93,6 +171,7 @@
   }
 
   onMount(async () => {
+    readOrderFilter()
     if (!supabaseConfigured) {
       loading = false
       errorMessage = 'Configura VITE_SUPABASE_ANON_KEY en un archivo .env para conectar Supabase.'
@@ -129,21 +208,38 @@
 
   <section id="pedidos" aria-labelledby="titulo-hoy" data-glow class="spotlight-card">
     <h2 id="titulo-hoy">Pedidos registrados</h2>
+    <div class="filter-row">
+      <label for="filtro-estado">Filtrar por estado</label>
+      <select id="filtro-estado" value={orderFilter} on:change={handleFilterChange}>
+        <option value="todos">Todos</option>
+        {#each estados as estado}
+          <option value={estado}>{estado.replace('_', ' ')}</option>
+        {/each}
+      </select>
+    </div>
     {#if loading}<p class="state-note">Cargando datos desde Supabase...</p>{/if}
     {#if errorMessage}<p class="error-message" role="alert">{errorMessage}</p>{/if}
     {#if !loading && !errorMessage && orders.length === 0}<p class="state-note">No hay pedidos registrados todavía.</p>{/if}
-    {#if orders.length > 0}
+    {#if !loading && !errorMessage && orders.length > 0 && filteredOrders.length === 0}<p class="state-note">Ningún pedido coincide con el filtro.</p>{/if}
+    {#if filteredOrders.length > 0}
       <div class="tabla-scroll">
         <table>
           <caption>Pedidos cargados desde la tabla pedidos</caption>
           <thead><tr><th>N.º</th><th>Ramo personalizado</th><th>Estado</th><th>Acción</th></tr></thead>
           <tbody>
-            {#each orders as order}
+            {#each filteredOrders as order}
               <tr>
                 <th scope="row">{order.numero}</th>
                 <td>{order.ramo?.tamano} · {order.ramo?.flores}<br /><small>{order.personalizacion?.ocasion} · {order.personalizacion?.colores}</small></td>
-                <td><span class="status-badge">{order.estado}</span></td>
-                <td><button class="link-button" type="button" on:click={() => showOrder(order)}>Ver detalle</button></td>
+                <td><span class="status-badge">{order.estado.replace('_', ' ')}</span></td>
+                <td>
+                  <button class="link-button" type="button" on:click={() => showOrder(order)}>Ver detalle</button>
+                  {#if siguienteEstado[order.estado]}
+                    <button class="link-button" type="button" on:click={() => changeOrderStatus(order)}>
+                      Pasar a {siguienteEstado[order.estado]?.replace('_', ' ')}
+                    </button>
+                  {/if}
+                </td>
               </tr>
             {/each}
           </tbody>

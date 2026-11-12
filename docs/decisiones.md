@@ -15,3 +15,10 @@ Lo que se pierde es mostrar en esta vista el precio, la forma de pago y el detal
 ## Declaración de IA
 
 Asistencia: GitHub Copilot para adaptar la pantalla semántica, los estilos responsivos y la documentación del taller a Roses Lolas.
+
+## Decisiones del taller de la semana 10
+
+- **Sesión:** se conserva con la persistencia incorporada en `@supabase/supabase-js`. La ventaja es que el cliente renueva el token y mantiene la sesión al recargar; si Supabase responde 401, la aplicación borra la sesión local, avisa y carga el listado sin credenciales.
+- **Filtro:** se guarda en `localStorage` porque es una preferencia de la persona y debe sobrevivir al cierre y a la recarga. El valor se valida contra los estados permitidos; cualquier valor alterado vuelve a «Todos».
+- **Borrador:** se guarda en `sessionStorage` porque pertenece a esta pestaña y no es un dato de negocio. Se elimina después de crear correctamente el pedido.
+- **Copia vieja:** el cambio de estado actualiza `pedidos` condicionando el `PATCH` al estado que la pantalla tenía cargado. Si no vuelve ninguna fila, otra pantalla ganó la carrera; se recarga el listado y se informa a la persona, evitando sobrescribir el estado real.

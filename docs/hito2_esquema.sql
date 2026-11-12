@@ -62,3 +62,9 @@ create policy "crear ramos con sesion" on public.ramos for insert to authenticat
 create policy "crear pedidos con sesion" on public.pedidos for insert to authenticated with check (true);
 create policy "crear personalizaciones con sesion" on public.personalizaciones for insert to authenticated with check (true);
 create policy "crear detalles con sesion" on public.detalles_pedido for insert to authenticated with check (true);
+
+grant update on public.pedidos to authenticated;
+create policy "cambiar pedidos con sesion" on public.pedidos
+  for update to authenticated
+  using (true)
+  with check (true);

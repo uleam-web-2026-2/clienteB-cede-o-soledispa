@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onMount } from 'svelte'
   import type { Pedido } from './tipos'
 
   export let sessionEmail = ''
@@ -26,6 +27,7 @@
   }
   let submitted = false
   let submitError = ''
+  const DRAFT_KEY = 'roses-lolas.nuevo-pedido.borrador'
   $: hasNombre = Boolean(formData.nombre.trim())
   $: hasCorreo = Boolean(formData.correo.trim() && formData.correo.includes('@'))
   $: hasTamano = Boolean(formData.tamano)
@@ -34,6 +36,22 @@
   $: hasColors = Boolean(formData.colores.trim())
   $: hasWrapping = Boolean(formData.envoltura)
   $: hasPreferences = Boolean(formData.preferencias.trim())
+
+  function saveDraft(): void {
+    sessionStorage.setItem(DRAFT_KEY, JSON.stringify(formData))
+  }
+
+  function restoreDraft(): void {
+    const stored = sessionStorage.getItem(DRAFT_KEY)
+    if (stored === null) return
+    try {
+      const draft = JSON.parse(stored) as Partial<typeof formData>
+      formData = { ...formData, ...draft }
+    } catch (error) {
+      console.error(error)
+      sessionStorage.removeItem(DRAFT_KEY)
+    }
+  }
 
   async function handleSubmit(event: SubmitEvent) {
     event.preventDefault()
@@ -52,17 +70,25 @@
         personalizacion: { ocasion: formData.ocasion, colores: formData.colores.trim(), envoltura: formData.envoltura, dedicatoria: formData.dedicatoria.trim() },
         detalle_pedido: { preferencias: formData.preferencias.trim(), observaciones: formData.observaciones.trim(), instrucciones_armado: formData.extras.trim() },
       })
+      sessionStorage.removeItem(DRAFT_KEY)
+      formData = {
+        nombre: '', correo: '', telefono: '', tamano: '', flores: '', follaje: '',
+        extras: '', ocasion: '', colores: '', envoltura: '', dedicatoria: '',
+        preferencias: '', observaciones: '',
+      }
       submitted = true
     } catch (error) {
       submitError = error instanceof Error ? error.message : 'No se pudo crear el pedido.'
     }
   }
+
+  onMount(restoreDraft)
 </script>
 
 <section id="nuevo-pedido" class="form-section spotlight-card" data-glow aria-labelledby="titulo-formulario">
   <div class="section-heading"><div><p class="eyebrow">Cliente comprador</p><h2 id="titulo-formulario">Nuevo pedido</h2></div><p class="state-note">Estado inicial: <strong>recibido</strong></p></div>
   {#if !sessionEmail}<p class="state-note">Inicia sesión para guardar el pedido en Supabase.</p>{/if}
-  <form on:submit={handleSubmit} novalidate>
+  <form on:submit={handleSubmit} on:input={saveDraft} novalidate>
     <div class="form-grid">
       <div class="form-field"><label for="nombre">Nombre del cliente</label><input id="nombre" bind:value={formData.nombre} required aria-invalid={!hasNombre} />{#if !hasNombre}<p class="error-message">Escribe el nombre.</p>{/if}</div>
       <div class="form-field"><label for="correo">Correo</label><input id="correo" type="email" bind:value={formData.correo} required aria-invalid={!hasCorreo} />{#if !hasCorreo}<p class="error-message">Escribe un correo válido.</p>{/if}</div>
