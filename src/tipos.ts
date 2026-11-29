@@ -1,4 +1,4 @@
-export type EstadoPedido = 'recibido' | 'confirmado' | 'en_preparacion' | 'listo'
+export type EstadoPedido = 'recibido' | 'confirmado' | 'en_preparacion' | 'listo' | 'pagado'
 
 export interface Cliente {
   id: string

@@ -3,6 +3,7 @@
   import Formulario from './Formulario.svelte'
   import logo from './assets/Roses Lolas logo.jpeg'
   import { supabase, supabaseConfigured } from './lib/supabase'
+  import { listPendingStatus, queueStatusChange, removePendingStatus } from './lib/offlineQueue'
   import type { Pedido } from './tipos'
 
   let orders: Pedido[] = []
@@ -14,14 +15,21 @@
   let password = ''
   let sessionEmail = ''
   let submittingAuth = false
+  let wantsContact = false
   const FILTER_KEY = 'roses-lolas.pedidos.filtro'
   let orderFilter: 'todos' | Pedido['estado'] = 'todos'
-  const estados: Pedido['estado'][] = ['recibido', 'confirmado', 'en_preparacion', 'listo']
+  const estados: Pedido['estado'][] = ['recibido', 'confirmado', 'en_preparacion', 'listo', 'pagado']
   const siguienteEstado: Partial<Record<Pedido['estado'], Pedido['estado']>> = {
     recibido: 'confirmado',
     confirmado: 'en_preparacion',
     en_preparacion: 'listo',
+    listo: 'pagado',
   }
+  let coupon = ''
+  let paymentMessage = ''
+  let paymentAvailable = true
+  let pendingCount = 0
+  let selectedPendingStatus = new Set<string>()
 
   function hasHttpStatus(error: unknown, status: number): boolean {
     if (typeof error !== 'object' || error === null) return false
@@ -86,6 +94,23 @@
     const nextStatus = siguienteEstado[order.estado]
     if (!nextStatus) return
 
+    if (!navigator.onLine) {
+      const operation = {
+        id: crypto.randomUUID(),
+        pedidoId: order.id,
+        numero: order.numero,
+        estadoEsperado: order.estado,
+        estadoNuevo: nextStatus,
+        createdAt: new Date().toISOString(),
+        kind: 'status-change' as const,
+      }
+      await queueStatusChange(operation)
+      selectedPendingStatus = new Set([...selectedPendingStatus, order.id])
+      pendingCount = (await listPendingStatus()).length
+      errorMessage = `Cambio pendiente: el pedido #${order.numero} se guardó sin conexión.`
+      return
+    }
+
     errorMessage = ''
     const { data, error } = await supabase
       .from('pedidos')
@@ -114,6 +139,116 @@
     orders = orders.map((current) => current.id === order.id ? data as Pedido : current)
   }
 
+  async function syncPendingStatus(): Promise<void> {
+    if (!navigator.onLine || !supabaseConfigured) return
+    const operations = await listPendingStatus()
+    for (const operation of operations) {
+      const { data: actual } = await supabase
+        .from('pedidos')
+        .select('estado')
+        .eq('id', operation.pedidoId)
+        .single()
+
+      if (!actual) {
+        await removePendingStatus(operation.id)
+        continue
+      }
+
+      if (actual.estado !== operation.estadoEsperado) {
+        await removePendingStatus(operation.id)
+        selectedPendingStatus.delete(operation.pedidoId)
+        selectedPendingStatus = new Set(selectedPendingStatus)
+        errorMessage = `Se descartó el cambio pendiente del pedido #${operation.numero}: otra persona cambió el estado. Se conserva el estado actual.`
+        continue
+      }
+
+      const { data, error } = await supabase
+        .from('pedidos')
+        .update({ estado: operation.estadoNuevo })
+        .eq('id', operation.pedidoId)
+        .eq('estado', operation.estadoEsperado)
+        .select('estado')
+        .maybeSingle()
+
+      if (!error && data) {
+        await removePendingStatus(operation.id)
+        selectedPendingStatus.delete(operation.pedidoId)
+        selectedPendingStatus = new Set(selectedPendingStatus)
+      }
+    }
+    pendingCount = (await listPendingStatus()).length
+    await loadOrders()
+  }
+
+  function handlePaymentCompleted(event: Event): Promise<void> {
+    const detail = (event as CustomEvent<{ pedido: string }>).detail
+    if (!detail?.pedido) return Promise.resolve()
+    const order = orders.find((item) => item.numero === Number(detail.pedido))
+    if (!order) {
+      paymentMessage = 'El pago fue aprobado, pero no se encontró el pedido seleccionado.'
+      return Promise.resolve()
+    }
+    paymentMessage = `Pago aprobado. El pedido #${order.numero} pasó a pagado.`
+    return changeOrderStatusToPaid(order)
+  }
+
+  async function changeOrderStatusToPaid(order: Pedido): Promise<void> {
+    const { data, error } = await supabase
+      .from('pedidos')
+      .update({ estado: 'pagado' })
+      .eq('id', order.id)
+      .eq('estado', order.estado)
+      .select('*, cliente:clientes(*), ramo:ramos(*), personalizacion:personalizaciones(*), detalle_pedido:detalles_pedido(*)')
+      .maybeSingle()
+    if (!error && data) {
+      orders = orders.map((current) => current.id === order.id ? data as Pedido : current)
+      await registrarEventoEmbudo('completado', order.id)
+    } else if (error) {
+      paymentMessage = `El pago fue aprobado, pero no se pudo actualizar el pedido: ${error.message}`
+    } else {
+      paymentMessage = 'El pago fue aprobado, pero el pedido cambió mientras se procesaba.'
+      await loadOrders()
+    }
+  }
+
+  function handlePaymentRejected(event: Event): void {
+    const detail = (event as CustomEvent<{ mensaje?: string }>).detail
+    paymentMessage = detail?.mensaje || 'El pago fue rechazado.'
+  }
+
+  async function registrarEventoEmbudo(etapa: 'llegada' | 'registro' | 'completado', pedidoId?: string): Promise<void> {
+    if (!supabaseConfigured) return
+    const { data: sessionData } = await supabase.auth.getSession()
+    const userId = sessionData.session?.user.id
+    if (!userId) return
+    const ref = new URLSearchParams(window.location.search).get('ref') || 'directo'
+    const row: Record<string, unknown> = {
+      usuario_id: userId,
+      origen: ref,
+      pedido_id: pedidoId,
+    }
+    if (etapa === 'llegada') row.llego_en = new Date().toISOString()
+    if (etapa === 'registro') row.registro_en = new Date().toISOString()
+    if (etapa === 'completado') {
+      row.completo_en = new Date().toISOString()
+      row.cupon_usado = localStorage.getItem('roses-lolas.cupon') || null
+    }
+    await supabase.from('eventos_embudo').insert(row)
+  }
+
+  function loadPaymentModule(): void {
+    const configuredUrl = import.meta.env.VITE_PAGO_URL as string | undefined
+    const moduleUrl = configuredUrl || '/modulo-pago/modulo-pago.js'
+    const script = document.createElement('script')
+    script.type = 'module'
+    script.src = moduleUrl
+    script.onerror = () => {
+      paymentAvailable = false
+      paymentMessage = 'El pago no está disponible ahora'
+    }
+    document.head.appendChild(script)
+  }
+
   async function signIn() {
     submittingAuth = true
     authMessage = ''
@@ -123,6 +258,29 @@
     } else {
       sessionEmail = data.user?.email || email
       authMessage = 'Sesión iniciada correctamente.'
+      await registrarEventoEmbudo('registro')
+    }
+    submittingAuth = false
+  }
+
+  async function signUp() {
+    submittingAuth = true
+    authMessage = ''
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        data: { aceptar_contacto: wantsContact },
+      },
+    })
+    if (error) {
+      authMessage = `No se pudo registrar: ${error.message}`
+    } else if (data.session) {
+      sessionEmail = data.user?.email || email
+      authMessage = 'Registro creado. Sesión iniciada.'
+      await registrarEventoEmbudo('registro')
+    } else {
+      authMessage = 'Revisa tu correo y confirma el registro antes de iniciar sesión.'
     }
     submittingAuth = false
   }
@@ -167,11 +325,20 @@
       .insert({ ...order.detalle_pedido, pedido_id: pedido.id })
     if (detailError) throw detailError
 
+    await registrarEventoEmbudo('completado', pedido.id)
     await loadOrders()
   }
 
   onMount(async () => {
     readOrderFilter()
+    coupon = new URLSearchParams(window.location.search).get('ref') ? 'BIENVENIDA10' : ''
+    if (coupon) localStorage.setItem('roses-lolas.cupon', coupon)
+    else coupon = localStorage.getItem('roses-lolas.cupon') || ''
+    pendingCount = (await listPendingStatus()).length
+    window.addEventListener('online', syncPendingStatus)
+    document.querySelector('modulo-pago')?.addEventListener('pago-completado', handlePaymentCompleted)
+    document.querySelector('modulo-pago')?.addEventListener('pago-rechazado', handlePaymentRejected)
+    loadPaymentModule()
     if (!supabaseConfigured) {
       loading = false
       errorMessage = 'Configura VITE_SUPABASE_ANON_KEY en un archivo .env para conectar Supabase.'
@@ -179,6 +346,7 @@
     }
     const { data } = await supabase.auth.getSession()
     sessionEmail = data.session?.user.email || ''
+    await registrarEventoEmbudo('llegada')
     await loadOrders()
   })
 </script>
@@ -193,6 +361,7 @@
       <li><a href="#pedidos">Pedidos</a></li>
       <li><a href="#nuevo-pedido">Nuevo pedido</a></li>
       <li><a href="#sesion">Sesión</a></li>
+      <li><a href="/privacidad.html">Privacidad</a></li>
     </ul>
   </nav>
 </header>
@@ -233,6 +402,9 @@
                 <td>{order.ramo?.tamano} · {order.ramo?.flores}<br /><small>{order.personalizacion?.ocasion} · {order.personalizacion?.colores}</small></td>
                 <td><span class="status-badge">{order.estado.replace('_', ' ')}</span></td>
                 <td>
+                  {#if selectedPendingStatus.has(order.id)}
+                    <span class="pending-note">Pendiente</span>
+                  {/if}
                   <button class="link-button" type="button" on:click={() => showOrder(order)}>Ver detalle</button>
                   {#if siguienteEstado[order.estado]}
                     <button class="link-button" type="button" on:click={() => changeOrderStatus(order)}>
@@ -246,6 +418,27 @@
         </table>
       </div>
     {/if}
+  </section>
+
+  <section id="pagos" class="payment-section spotlight-card" aria-labelledby="titulo-pagos">
+    <div class="section-heading">
+      <div><p class="eyebrow">Pago de prueba</p><h2 id="titulo-pagos">Módulo de pago</h2></div>
+      {#if coupon}<p class="coupon" data-cupon>{coupon}: 10% de descuento</p>{/if}
+    </div>
+    {#if selectedOrder}
+      {#if paymentAvailable}
+        <modulo-pago
+          monto="45"
+          pedido={String(selectedOrder.numero)}
+          cupon={coupon}
+        ></modulo-pago>
+      {:else}
+        <p class="error-message" role="alert">El pago no está disponible ahora</p>
+      {/if}
+    {:else}
+      <p class="state-note">Abre el detalle de un pedido para cargar el pago asociado.</p>
+    {/if}
+    {#if paymentMessage}<p class="success-message" role="status">{paymentMessage}</p>{/if}
   </section>
 
   {#if selectedOrder}
@@ -273,7 +466,9 @@
       <form class="auth-form" on:submit|preventDefault={signIn}>
         <label for="correo-sesion">Correo de prueba</label><input id="correo-sesion" type="email" bind:value={email} required />
         <label for="clave-sesion">Contraseña</label><input id="clave-sesion" type="password" bind:value={password} required />
-        <button type="submit" disabled={submittingAuth}>{submittingAuth ? 'Ingresando...' : 'Iniciar sesión'}</button>
+        <label for="acepta-contacto"><input id="acepta-contacto" type="checkbox" bind:checked={wantsContact} /> ¿Podemos escribirte para una pregunta corta sobre tu experiencia? (opcional)</label>
+        <button type="submit" disabled={submittingAuth}>{submittingAuth ? 'Procesando...' : 'Iniciar sesión'}</button>
+        <button type="button" on:click={signUp} disabled={submittingAuth}>Registrarme</button>
       </form>
     {/if}
     {#if authMessage}<p class="success-message" role="status">{authMessage}</p>{/if}

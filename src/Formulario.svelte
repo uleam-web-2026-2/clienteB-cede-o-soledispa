@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte'
   import type { Pedido } from './tipos'
+  import { supabase } from './lib/supabase'
 
   export let sessionEmail = ''
   export let onCreate: (order: {
@@ -27,6 +28,11 @@
   }
   let submitted = false
   let submitError = ''
+  let aiText = ''
+  let aiError = ''
+  let aiLoading = false
+  let aiImage: File | null = null
+  let aiProposal: { flores?: string; colores?: string; ocasion?: string; preferencias?: string } | null = null
   const DRAFT_KEY = 'roses-lolas.nuevo-pedido.borrador'
   $: hasNombre = Boolean(formData.nombre.trim())
   $: hasCorreo = Boolean(formData.correo.trim() && formData.correo.includes('@'))
@@ -51,6 +57,50 @@
       console.error(error)
       sessionStorage.removeItem(DRAFT_KEY)
     }
+  }
+
+  function fileToDataUrl(file: File): Promise<string> {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onload = () => resolve(String(reader.result))
+      reader.onerror = () => reject(reader.error)
+      reader.readAsDataURL(file)
+    })
+  }
+
+  async function solicitarPropuesta(): Promise<void> {
+    aiLoading = true
+    aiError = ''
+    aiProposal = null
+    try {
+      let imageBase64: string | undefined
+      let mimeType: string | undefined
+      if (aiImage) {
+        const dataUrl = await fileToDataUrl(aiImage)
+        imageBase64 = dataUrl.split(',')[1]
+        mimeType = aiImage.type
+      }
+      const { data, error } = await supabase.functions.invoke('asistente-pedido', {
+        body: { texto: aiText.trim(), imageBase64, mimeType },
+      })
+      if (error) throw error
+      aiProposal = data as typeof aiProposal
+    } catch (error) {
+      aiError = error instanceof Error
+        ? `La propuesta con IA no está disponible. Puedes completar el formulario a mano. (${error.message})`
+        : 'La propuesta con IA no está disponible. Puedes completar el formulario a mano.'
+    } finally {
+      aiLoading = false
+    }
+  }
+
+  function confirmarPropuesta(): void {
+    if (!aiProposal) return
+    if (aiProposal.flores) formData.flores = aiProposal.flores
+    if (aiProposal.colores) formData.colores = aiProposal.colores
+    if (aiProposal.ocasion) formData.ocasion = aiProposal.ocasion
+    if (aiProposal.preferencias) formData.preferencias = aiProposal.preferencias
+    aiProposal = null
   }
 
   async function handleSubmit(event: SubmitEvent) {
@@ -89,6 +139,29 @@
   <div class="section-heading"><div><p class="eyebrow">Cliente comprador</p><h2 id="titulo-formulario">Nuevo pedido</h2></div><p class="state-note">Estado inicial: <strong>recibido</strong></p></div>
   {#if !sessionEmail}<p class="state-note">Inicia sesión para guardar el pedido en Supabase.</p>{/if}
   <form on:submit={handleSubmit} on:input={saveDraft} novalidate>
+    <fieldset class="ai-assistant">
+      <legend>Asistente con inteligencia artificial</legend>
+      <div class="form-grid">
+        <div class="form-field form-field-wide">
+          <label for="ia-texto">Describe el ramo que necesitas</label>
+          <textarea id="ia-texto" bind:value={aiText} rows="3" placeholder="Ramo de rosas rojas para aniversario"></textarea>
+        </div>
+        <div class="form-field form-field-wide">
+          <label for="ia-foto">Foto opcional de una referencia</label>
+          <input id="ia-foto" type="file" accept="image/*" capture="environment" on:change={(event) => aiImage = (event.currentTarget as HTMLInputElement).files?.[0] || null} />
+        </div>
+      </div>
+      <button type="button" on:click={solicitarPropuesta} disabled={aiLoading || (!aiText.trim() && !aiImage)}>
+        {aiLoading ? 'Consultando...' : 'Proponer datos'}
+      </button>
+      {#if aiError}<p class="error-message" role="alert">{aiError}</p>{/if}
+      {#if aiProposal}
+        <div class="ai-proposal" role="region" aria-label="Propuesta de inteligencia artificial">
+          <p><strong>Propuesta:</strong> {aiProposal.flores || 'Flores por definir'} · {aiProposal.colores || 'Colores por definir'} · {aiProposal.ocasion || 'Ocasión por definir'}</p>
+          <button type="button" on:click={confirmarPropuesta}>Confirmar propuesta</button>
+        </div>
+      {/if}
+    </fieldset>
     <div class="form-grid">
       <div class="form-field"><label for="nombre">Nombre del cliente</label><input id="nombre" bind:value={formData.nombre} required aria-invalid={!hasNombre} />{#if !hasNombre}<p class="error-message">Escribe el nombre.</p>{/if}</div>
       <div class="form-field"><label for="correo">Correo</label><input id="correo" type="email" bind:value={formData.correo} required aria-invalid={!hasCorreo} />{#if !hasCorreo}<p class="error-message">Escribe un correo válido.</p>{/if}</div>

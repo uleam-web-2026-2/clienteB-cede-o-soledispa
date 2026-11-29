@@ -1,0 +1,25 @@
+{
+  "name": "Roses Lolas - Pedidos",
+  "short_name": "Roses Lolas",
+  "description": "Consulta y administra pedidos de arreglos florales.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f8f7fa",
+  "theme_color": "#631f41",
+  "lang": "es",
+  "icons": [
+    {
+      "src": "/icons/roses-lolas-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/roses-lolas-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
