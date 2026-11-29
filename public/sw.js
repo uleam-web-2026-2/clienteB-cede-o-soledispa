@@ -4,6 +4,8 @@ const APP_SHELL = [
   '/manifest.webmanifest',
   '/favicon.svg',
   '/privacidad.html',
+  '/roses-lolas-logo.jpeg',
+  '/modulo-pago/modulo-pago.js',
   '/icons/roses-lolas-192.png',
   '/icons/roses-lolas-512.png',
 ]

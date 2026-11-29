@@ -93,7 +93,10 @@ Analítica: Pendiente de elegir y configurar entre las opciones aprobadas.
 - ☐ Embudo medido con analítica de un tercero
 - ☐ Operación sin señal con su conflicto
 - ☐ Módulo de pago cargado desde su dirección
-- ☐ Instalable
+- [x] Manifiesto, iconos e instalación comprobados localmente en Chromium
+- ☐ Instalada físicamente desde Chrome en Android
+- [x] Primera/segunda visita y shell sin conexión comprobados en preview local
+- ☐ Modo avión y Supabase comprobados en el dispositivo con la URL pública
 - ☐ Asistente con IA, sin claves en el navegador
 - ☐ Teclado y lector de pantalla
 - ☐ Auditoría antes y después

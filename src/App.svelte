@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte'
   import Formulario from './Formulario.svelte'
-  import logo from './assets/Roses Lolas logo.jpeg'
+  const logo = '/roses-lolas-logo.jpeg'
   import { supabase, supabaseConfigured } from './lib/supabase'
   import { listPendingStatus, queueStatusChange, removePendingStatus } from './lib/offlineQueue'
   import type { Pedido } from './tipos'
