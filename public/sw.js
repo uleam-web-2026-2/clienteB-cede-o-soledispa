@@ -1,34 +1,73 @@
-const CACHE_NAME = 'roses-lolas-v1'
-const APP_SHELL = ['/', '/manifest.webmanifest', '/favicon.svg']
+const CACHE_NAME = 'roses-lolas-v2'
+const APP_SHELL = [
+  '/',
+  '/manifest.webmanifest',
+  '/favicon.svg',
+  '/privacidad.html',
+  '/icons/roses-lolas-192.png',
+  '/icons/roses-lolas-512.png',
+]
+
+async function guardarBase() {
+  const cache = await caches.open(CACHE_NAME)
+  await cache.addAll(APP_SHELL)
+
+  const htmlResponse = await cache.match('/')
+  if (!htmlResponse) return
+  const html = await htmlResponse.text()
+  const assets = html.match(/\/assets\/[^"]+/g) ?? []
+  await cache.addAll(assets)
+}
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)))
-  self.skipWaiting()
+  event.waitUntil(guardarBase())
 })
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))))
-      .then(() => self.clients.claim()),
+    caches.keys().then((nombres) =>
+      Promise.all(
+        nombres
+          .filter((nombre) => nombre !== CACHE_NAME)
+          .map((nombre) => caches.delete(nombre)),
+      ),
+    ).then(() => self.clients.claim()),
   )
 })
 
-self.addEventListener('fetch', (event) => {
-  const request = event.request
-  if (request.method !== 'GET') return
-  if (request.url.includes('/rest/v1/') || request.url.includes('supabase.co/functions')) return
+async function primeroCache(peticion) {
+  const guardada = await caches.match(peticion, { ignoreVary: true })
+  return guardada ?? traerYGuardar(peticion)
+}
 
-  event.respondWith(
-    caches.match(request).then((cached) => {
-      const network = fetch(request).then((response) => {
-        if (response.ok && response.type === 'basic') {
-          const copy = response.clone()
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy))
-        }
-        return response
-      })
-      return cached || network
-    }).catch(() => caches.match('/') ),
-  )
+async function primeroRed(peticion) {
+  try {
+    return await traerYGuardar(peticion)
+  } catch {
+    const guardada = await caches.match(peticion, { ignoreVary: true })
+    return guardada ?? Response.error()
+  }
+}
+
+async function traerYGuardar(peticion) {
+  const respuesta = await fetch(peticion)
+  if (respuesta.ok) {
+    const cache = await caches.open(CACHE_NAME)
+    await cache.put(peticion, respuesta.clone())
+  }
+  return respuesta
+}
+
+self.addEventListener('fetch', (event) => {
+  if (event.request.method !== 'GET') return
+
+  const url = new URL(event.request.url)
+  if (url.pathname.startsWith('/rest/v1/') || url.pathname.startsWith('/auth/v1/') ||
+      url.hostname.includes('supabase.co') || url.pathname.includes('supabase.co/functions')) return
+
+  if (url.pathname.startsWith('/assets/')) {
+    event.respondWith(primeroCache(event.request))
+  } else {
+    event.respondWith(primeroRed(event.request))
+  }
 })

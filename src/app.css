@@ -373,6 +373,16 @@
   color: #6b5200;
 }
 
+.offline-note {
+  margin: 0 0 1.5rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid #9a7a00;
+  border-radius: var(--radius);
+  background: #fff7d6;
+  color: #4f3d00;
+  font-weight: 700;
+}
+
  .auth-form {
    display: grid;
    grid-template-columns: 1fr 1fr auto;

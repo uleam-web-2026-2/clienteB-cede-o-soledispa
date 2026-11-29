@@ -16,6 +16,7 @@
   let sessionEmail = ''
   let submittingAuth = false
   let wantsContact = false
+  let offlineMode = false
   const FILTER_KEY = 'roses-lolas.pedidos.filtro'
   let orderFilter: 'todos' | Pedido['estado'] = 'todos'
   const estados: Pedido['estado'][] = ['recibido', 'confirmado', 'en_preparacion', 'listo', 'pagado']
@@ -330,6 +331,9 @@
   }
 
   onMount(async () => {
+    offlineMode = !navigator.onLine
+    window.addEventListener('offline', () => offlineMode = true)
+    window.addEventListener('online', () => offlineMode = false)
     readOrderFilter()
     coupon = new URLSearchParams(window.location.search).get('ref') ? 'BIENVENIDA10' : ''
     if (coupon) localStorage.setItem('roses-lolas.cupon', coupon)
@@ -367,6 +371,9 @@
 </header>
 
 <main>
+  {#if offlineMode}
+    <p class="offline-note" role="status">Sin conexión: se muestra la última copia disponible de la aplicación.</p>
+  {/if}
   <div class="page-heading">
     <div>
       <p class="eyebrow">Panel de trabajo</p>
