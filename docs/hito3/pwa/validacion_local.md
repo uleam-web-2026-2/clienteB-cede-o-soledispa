@@ -15,6 +15,7 @@
 | Supabase en un inicio en frío sin conexión | No carga sesión, rol ni pedidos; comportamiento esperado y limitación aceptada. |
 | Cambios de estado sin conexión para pedidos previamente cargados | Validado correctamente; se sincronizan al reconectar. |
 | Módulo de pago separado y sus requisitos de conexión | Validado correctamente. |
+| Cupón `BIENVENIDA10` en el módulo de pago | Validado correctamente: 10% de descuento, de $45 a $40.50; aprobación simulada y evento con el importe descontado. |
 
 ## Alcance y límites
 

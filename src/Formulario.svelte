@@ -200,6 +200,7 @@
   <form on:submit={handleSubmit} on:input={saveDraft} novalidate>
     <fieldset class="ai-assistant">
       <legend>Asistente con inteligencia artificial</legend>
+      <p class="state-note">La IA propone datos del ramo; no completa el nombre ni el teléfono. El correo se toma de tu sesión si está disponible.</p>
       <div class="form-grid">
         <div class="form-field form-field-wide">
           <label for="ia-texto">Describe el ramo que necesitas</label>

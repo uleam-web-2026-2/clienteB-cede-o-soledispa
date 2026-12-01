@@ -18,8 +18,8 @@
 
 | Persona | Fecha | Perfil general | Consentimiento | Ajena al curso | Tarea 1 | Tarea 2 | Tarea 3 | Tarea 4 | Dónde se trabó / ayuda dada |
 |---|---|---|---|---|---|---|---|---|---|
-| P1 | Pendiente | Pendiente | Pendiente | Pendiente | Pendiente | Pendiente | Pendiente | Pendiente | Pendiente |
-| P2 | Pendiente | Pendiente | Pendiente | Pendiente | Pendiente | Pendiente | Pendiente | Pendiente | Pendiente |
-| P3 | Pendiente | Pendiente | Pendiente | Pendiente | Pendiente | Pendiente | Pendiente | Pendiente | Pendiente |
-| P4 | Pendiente | Pendiente | Pendiente | Pendiente | Pendiente | Pendiente | Pendiente | Pendiente | Pendiente |
-| P5 | Pendiente | Pendiente | Pendiente | Pendiente | Pendiente | Pendiente | Pendiente | Pendiente | Pendiente |
+| P1 | 2026-12-01 | Dos cuentas de prueba: cliente y florista | Sí | Sí | C | C | C | C | Ninguna |
+| P2 | 2026-12-01 | Dos cuentas de prueba: cliente y florista | Sí | Sí | C | A | C | C | En la tarea 2 recibió ayuda para entender que la IA no completa datos personales, como el teléfono; se aclaró que era el comportamiento esperado, no un error. |
+| P3 | 2026-12-01 | Dos cuentas de prueba: cliente y florista | Sí | Sí | C | C | NR | NR | El pedido creado fue cancelado por el cliente; se explicó que no se puede cambiar el estado de un pedido cancelado. Las tareas 3 y 4 no se realizaron por ese motivo. |
+| P4 | 2026-12-01 | Dos cuentas de prueba: cliente y florista | Sí | Sí | C | C | C | C | Ninguna |
+| P5 | 2026-12-01 | Dos cuentas de prueba: cliente y florista | Sí | Sí | C | C | C | C | Ninguna |
