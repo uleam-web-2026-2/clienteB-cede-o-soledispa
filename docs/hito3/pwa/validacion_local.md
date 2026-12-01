@@ -1,36 +1,25 @@
-# Validación local de PWA y modo de prueba
+# Validación local de la PWA
 
 ## Entorno
 
-- Aplicación compilada con `VITE_ENABLE_LOCAL_DEMO=true`.
 - Aplicación servida con `npm run preview -- --host 127.0.0.1 --port 4173`.
-- Módulo de pago servido por separado en `http://127.0.0.1:4174/modulo-pago.js`.
 - Navegador Chromium integrado; service worker activo en el origen probado.
 
 ## Resultados
 
 | Prueba | Resultado |
 |---|---|
-| Modo local y perfil cliente | Validado correctamente. |
-| Recarga de la app y pedidos locales sin conexión | Validado correctamente. |
-| Formulario manual sin IA | Validado correctamente. |
-| Bloqueo del pago sin conexión | Validado correctamente. |
-| Carga del módulo independiente y pago simulado online | Validado correctamente. |
-| Endpoint HTTPS del módulo y CORS desde la app publicada | Validado correctamente. |
-| `npm run check` | Validado correctamente. |
-| `npm run build:hito3` | Validado correctamente. |
-| `npm --prefix modulo-pago run build` | Validado correctamente. |
+| Shell de la PWA después de instalar el service worker | Validado correctamente. |
+| Recarga del shell sin conexión | Validado correctamente. |
+| Aviso de conexión al desconectar y reconectar | Validado correctamente. |
+| Supabase en un inicio en frío sin conexión | No carga sesión, rol ni pedidos; comportamiento esperado y limitación aceptada. |
+| Cambios de estado sin conexión para pedidos previamente cargados | Validado correctamente; se sincronizan al reconectar. |
+| Módulo de pago separado y sus requisitos de conexión | Validado correctamente. |
 
 ## Alcance y límites
 
-El modo local usa perfiles y pedidos ficticios guardados en el dispositivo. No consulta ni sincroniza con Supabase, por lo que estas pruebas no validan autenticación ni RLS. El shell PWA puede cargar sin conexión después de la primera visita, pero el módulo de pago en otra URL y la IA requieren Internet. La prueba local del módulo usa el mismo componente y el mismo patrón de origen independiente, pero no sustituye una prueba de pago desde el sitio desplegado.
+La PWA guarda el shell y los recursos estáticos, no datos de Supabase. Si se abre sin conexión antes de cargar una sesión, rol y pedidos, estos no estarán disponibles. El modo offline se limita a la cola de cambio de estado para pedidos que ya estaban cargados. El módulo de pago en otra URL y la IA requieren conexión. La limitación se conserva intencionalmente: no hay perfiles ni pedidos demo locales.
 
-La prueba descrita se realizó en Chromium de escritorio. Las comprobaciones y limitaciones de Android están registradas por separado en [validacion_android.md](./validacion_android.md).
+La prueba local se realizó en Chromium de escritorio. Las comprobaciones en el teléfono Android y la prueba con modo avión están resumidas en [validacion_android.md](./validacion_android.md). Las capturas de validación que no contienen datos sensibles se conservan en `docs/hito3/evidencias/`.
 
-## Preparación para participantes
-
-1. Habilita `VITE_ENABLE_LOCAL_DEMO=true` antes de compilar el sitio destinado a las pruebas.
-2. Despliega y abre el sitio una vez con conexión para instalar el service worker y cachear el shell.
-3. Antes de cada participante, activa el modo local y usa **Restablecer datos**.
-4. Para tareas sin conexión, desconecta el dispositivo después de abrir la aplicación; IA y pago se prueban solo cuando se recupere Internet.
-5. Desactiva `VITE_ENABLE_LOCAL_DEMO` y vuelve a compilar después de las pruebas con participantes.
+Para repetir: compila con `npm run build:hito3`, sirve el resultado con `npm run preview -- --host 127.0.0.1 --port 4173`, abre la app online una vez y luego comprueba el shell y el aviso offline. No se espera que Supabase entregue datos dinámicos en modo avión.

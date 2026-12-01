@@ -102,7 +102,7 @@ Analítica: Pendiente de elegir y configurar entre las opciones aprobadas.
 - [x] Todas las vistas comprobadas y las políticas RLS configuradas
 - ☐ Cinco pruebas con sus cambios
 - ☐ Embudo medido con analítica de un tercero
-- [x] Operación sin señal con su conflicto; pedidos y rol requieren conexión en un inicio en frío
+- [x] Operación sin señal con su conflicto; Supabase no carga sesión, rol ni pedidos en un inicio en frío
 - [x] Módulo de pago cargado desde su dirección y respuesta 200 verificada en Network
 - [x] Manifiesto, iconos e instalación comprobados localmente en Chromium
 - [x] Instalada físicamente desde Chrome en Android

@@ -319,14 +319,9 @@
    padding: 0.55rem 0.8rem;
  }
 
- .link-button:hover:not(:disabled),
+ .link-button:hover,
  .secondary-button:hover {
    background: var(--accent);
- }
-
- .link-button:disabled {
-   cursor: not-allowed;
-   opacity: 0.65;
  }
 
  .detail-card,
@@ -356,12 +351,6 @@
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--card);
-}
-
-.demo-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
 }
 
 .coupon,

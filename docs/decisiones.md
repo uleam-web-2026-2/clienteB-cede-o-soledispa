@@ -29,15 +29,13 @@ Asistencia: GitHub Copilot para adaptar la pantalla semántica, los estilos resp
 
 **Qué elegimos:** cambiar el estado de un pedido de recibido a confirmado, confirmado a preparación, preparación a listo y listo a pagado.
 
-**Qué descartamos:** crear pedidos reales de Supabase completos sin conexión, porque necesitaría varias entidades relacionadas y varias escrituras que podrían quedar inconsistentes.
+**Qué descartamos:** crear pedidos y consultar los datos de Supabase sin conexión. La app necesita el servicio para autenticar, cargar el rol y consultar pedidos; crear pedidos offline además requiere varias entidades relacionadas y escrituras que podrían quedar inconsistentes.
 
-**Por qué:** esta acción representa trabajo real de la florista en puntos de baja cobertura y se guarda en IndexedDB. La aplicación recupera los cambios pendientes al abrirse y los sincroniza al recuperar conexión o iniciar sesión como florista. Si otra persona cambió el mismo pedido desde otro rol, la aplicación conserva el estado que encontró en Supabase y descarta la actualización local vieja. No permite encolar otro cambio para un pedido mientras el anterior siga pendiente.
-
-Para las pruebas de usabilidad se añadió un modo demo local separado, activado por `VITE_ENABLE_LOCAL_DEMO`. Permite crear y gestionar pedidos ficticios en IndexedDB sin Supabase; esos pedidos no se sincronizan ni validan RLS.
+**Por qué:** una vez que la florista cargó los pedidos con conexión, puede encolar cambios de estado en IndexedDB si pierde cobertura. La aplicación los sincroniza al recuperar conexión. Si otra persona cambió el mismo pedido desde otro rol, conserva el estado que encontró en Supabase y descarta la actualización local vieja. No permite encolar otro cambio para un pedido mientras el anterior siga pendiente. En un inicio en frío sin Internet, el shell PWA puede abrirse, pero no se cargan la cuenta, el rol ni los pedidos.
 
 ### 2. Pago sin conexión
 
-**Por qué:** el módulo de pago se carga desde una dirección propia y su pasarela simulada debe confirmar con una interfaz disponible por red. La operación sin conexión sí puede registrarse localmente porque es una transición de estado simple; el cobro necesita llegar al módulo antes de confirmar `pagado`.
+**Por qué:** el módulo de pago se carga desde una dirección propia y su pasarela simulada debe confirmar con una interfaz disponible por red. Sin conexión no se puede cargar el módulo ni confirmar el pago.
 
 ### 3. Framework del microfrontend
 

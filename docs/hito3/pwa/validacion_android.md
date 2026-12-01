@@ -19,7 +19,7 @@ Esta validación se mantiene separada de [la prueba local en Chromium de escrito
 | Prueba | Resultado |
 |---|---|
 | Aplicación instalada y abierta en Android | Validado correctamente. |
-| Apertura sin conexión | Validado: carga el shell y el aviso offline; rol y pedidos requieren conexión en un inicio en frío. |
+| Apertura en frío sin conexión | Validado: carga el shell y el aviso offline; Supabase no carga el rol ni los pedidos. |
 | Cambio de estado después de cargar pedidos y desconectarse | Validado correctamente; el cambio queda pendiente. |
 | Reconexión | Validado correctamente; los datos se vuelven a consultar. |
 | Vista abierta mientras no hay conexión | Validado con el límite de que los pedidos en pantalla pueden estar en memoria. |

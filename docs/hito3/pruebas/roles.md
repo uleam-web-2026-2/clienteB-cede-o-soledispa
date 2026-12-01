@@ -36,8 +36,6 @@ Por límite de tiempo, estos casos no se ejecutaron y no se consideran aprobados
 
 Los casos pendientes deben registrarse con el método usado y el resultado observado. No requieren capturas salvo que sean necesarias para documentar un problema.
 
-## Modo local para pruebas de usabilidad
+## Uso sin conexión
 
-El modo local se activa únicamente en un build con `VITE_ENABLE_LOCAL_DEMO=true`. Usa perfiles y pedidos ficticios persistidos en IndexedDB, sin iniciar sesión ni enviar cambios a Supabase. Los datos se pueden restablecer desde la aplicación antes de cada participante.
-
-Este modo permite probar la interfaz offline, pero **no valida autenticación, RLS ni sincronización**. Las pruebas de autorización deben continuar ejecutándose con las cuentas reales de prueba y con conexión. El módulo de pago sigue servido desde su URL independiente y solo puede probarse online.
+Supabase requiere conexión para cargar la sesión, el rol y los pedidos. En un inicio en frío sin Internet, la PWA muestra el shell, pero no permite usar esas funciones. La florista puede encolar el cambio de estado de pedidos que ya cargó; se sincroniza al reconectar. Las pruebas de autenticación y RLS se realizan con las cuentas de prueba y conexión. El módulo de pago está servido desde su URL independiente y requiere Internet.

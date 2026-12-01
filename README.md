@@ -46,17 +46,9 @@ npm run dev
 
 Si el puerto 5173 está ocupado, Vite elige otro automáticamente y lo muestra en la terminal — no es un error.
 
-## Preparar pruebas de usabilidad sin conexión
+## Uso sin conexión
 
-El modo local de prueba permite entrar como cliente o florista ficticios, consultar pedidos de ejemplo, crear pedidos y cambiar estados sin Supabase. Los datos se guardan en IndexedDB en ese dispositivo; **no se sincronizan con Supabase** y no sirven para validar autenticación real ni RLS.
-
-1. Antes de compilar la aplicación, establece `VITE_ENABLE_LOCAL_DEMO=true` en `.env` o en las variables de entorno del sitio de despliegue. Es una opción pública de interfaz, no un secreto.
-2. Despliega/compila la aplicación y ábrela una vez con conexión para que el navegador descargue el shell de la PWA.
-3. En la app, activa el modo de prueba local, elige el perfil solicitado y usa “Restablecer datos” antes de cada participante.
-4. Después de la primera carga, prueba pedidos y cambios de estado en modo avión. La app y los pedidos locales permanecen disponibles en ese dispositivo.
-5. El asistente de IA y el módulo de pago alojado en la URL independiente requieren conexión. La tarea de pago debe realizarse online; si se pierde Internet, no se marca como pagada.
-
-Para no ofrecer perfiles ficticios a usuarios normales, desactiva `VITE_ENABLE_LOCAL_DEMO` después de las pruebas y vuelve a compilar/desplegar. Los datos locales de prueba permanecen en el navegador hasta borrar el almacenamiento de ese sitio.
+Después de una primera visita con Internet, la PWA puede mostrar su shell sin conexión. Supabase no se almacena en la caché: en un inicio en frío sin Internet no se cargan la sesión, el rol ni los pedidos. La florista puede encolar cambios de estado únicamente para pedidos que ya había cargado; estos se sincronizan al recuperar la conexión. La IA y el módulo de pago, alojado en otra URL, requieren Internet.
 
 ## Publicar aplicación y módulo de pago
 
@@ -71,8 +63,6 @@ En Render, crear ambos sitios desde este repositorio:
 En ambos sitios, configurar `NODE_VERSION` como `22`. En el sitio de la aplicación,
 configurar `VITE_MODULO_PAGO_URL` con la URL completa del archivo del módulo, por
 ejemplo `https://<URL-DEL-MODULO>/modulo-pago.js`, y volver a desplegar la aplicación.
-Para una publicación destinada a pruebas offline, configurar además
-`VITE_ENABLE_LOCAL_DEMO=true` antes del build; retirarlo después de las pruebas.
 En **Settings → Headers** del sitio del módulo, agregar `Access-Control-Allow-Origin`
 para `/*`, con el valor igual al origen HTTPS de la aplicación, sin una ruta ni `/` final.
 El deployment del módulo abre además una página de demostración en su raíz.

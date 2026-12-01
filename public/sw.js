@@ -1,4 +1,4 @@
-const CACHE_NAME = 'roses-lolas-v3'
+const CACHE_NAME = 'roses-lolas-v2'
 const APP_SHELL = [
   '/',
   '/manifest.webmanifest',
@@ -41,11 +41,11 @@ async function primeroCache(peticion) {
   return guardada ?? traerYGuardar(peticion)
 }
 
-async function primeroRed(peticion, alternativa = peticion) {
+async function primeroRed(peticion) {
   try {
     return await traerYGuardar(peticion)
   } catch {
-    const guardada = await caches.match(alternativa, { ignoreVary: true })
+    const guardada = await caches.match(peticion, { ignoreVary: true })
     return guardada ?? Response.error()
   }
 }
@@ -70,9 +70,6 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname.startsWith('/assets/')) {
     event.respondWith(primeroCache(event.request))
   } else {
-    const alternativa = event.request.mode === 'navigate'
-      ? new Request(new URL('/', self.location.origin))
-      : event.request
-    event.respondWith(primeroRed(event.request, alternativa))
+    event.respondWith(primeroRed(event.request))
   }
 })
