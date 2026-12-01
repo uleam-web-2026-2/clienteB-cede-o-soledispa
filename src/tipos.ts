@@ -1,7 +1,9 @@
-export type EstadoPedido = 'recibido' | 'confirmado' | 'en_preparacion' | 'listo' | 'pagado'
+export type RolUsuario = 'cliente' | 'florista'
+export type EstadoPedido = 'recibido' | 'confirmado' | 'en_preparacion' | 'listo' | 'pagado' | 'cancelado'
 
 export interface Cliente {
   id: string
+  usuario_id: string | null
   nombre: string
   telefono: string
   correo: string
@@ -10,6 +12,7 @@ export interface Cliente {
 
 export interface Ramo {
   id: string
+  usuario_id: string | null
   tamano: string
   flores: string
   follaje: string

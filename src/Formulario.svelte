@@ -1,9 +1,24 @@
 <script lang="ts">
   import { onMount } from 'svelte'
-  import type { Pedido } from './tipos'
+  import type { Pedido, RolUsuario } from './tipos'
   import { supabase } from './lib/supabase'
 
+  type AiProposal = {
+    flores: string
+    colores: string
+    ocasion: string
+    preferencias: string
+    tamano: string
+    follaje: string
+    extras: string
+    envoltura: string
+    dedicatoria: string
+    observaciones: string
+  }
+
   export let sessionEmail = ''
+  export let sessionUserId: string | null = null
+  export let userRole: RolUsuario | null = null
   export let onCreate: (order: {
     cliente: Omit<NonNullable<Pedido['cliente']>, 'id' | 'creado_en'>
     ramo: Omit<NonNullable<Pedido['ramo']>, 'id' | 'creado_en'>
@@ -28,12 +43,15 @@
   }
   let submitted = false
   let submitError = ''
+  let needsSignIn = false
+  let draftRestored = false
   let aiText = ''
   let aiError = ''
   let aiLoading = false
   let aiImage: File | null = null
-  let aiProposal: { flores?: string; colores?: string; ocasion?: string; preferencias?: string } | null = null
+  let aiProposal: AiProposal | null = null
   const DRAFT_KEY = 'roses-lolas.nuevo-pedido.borrador'
+  const GUEST_DRAFT_KEY = `${DRAFT_KEY}.invitado`
   $: hasNombre = Boolean(formData.nombre.trim())
   $: hasCorreo = Boolean(formData.correo.trim() && formData.correo.includes('@'))
   $: hasTamano = Boolean(formData.tamano)
@@ -44,18 +62,32 @@
   $: hasPreferences = Boolean(formData.preferencias.trim())
 
   function saveDraft(): void {
-    sessionStorage.setItem(DRAFT_KEY, JSON.stringify(formData))
+    if (userRole === 'florista') return
+    const key = sessionUserId && userRole === 'cliente'
+      ? `${DRAFT_KEY}.${sessionUserId}`
+      : GUEST_DRAFT_KEY
+    sessionStorage.setItem(key, JSON.stringify(formData))
   }
 
   function restoreDraft(): void {
-    const stored = sessionStorage.getItem(DRAFT_KEY)
+    if (sessionUserId && userRole !== 'cliente') return
+    const userDraftKey = sessionUserId ? `${DRAFT_KEY}.${sessionUserId}` : null
+    const userDraft = userDraftKey ? sessionStorage.getItem(userDraftKey) : null
+    const guestDraft = sessionStorage.getItem(GUEST_DRAFT_KEY)
+    const stored = userDraft || guestDraft
     if (stored === null) return
     try {
       const draft = JSON.parse(stored) as Partial<typeof formData>
       formData = { ...formData, ...draft }
+      draftRestored = true
+      if (sessionUserId && userDraftKey && !userDraft && guestDraft) {
+        sessionStorage.setItem(userDraftKey, guestDraft)
+        sessionStorage.removeItem(GUEST_DRAFT_KEY)
+      }
     } catch (error) {
       console.error(error)
-      sessionStorage.removeItem(DRAFT_KEY)
+      if (userDraftKey && userDraft) sessionStorage.removeItem(userDraftKey)
+      if (guestDraft) sessionStorage.removeItem(GUEST_DRAFT_KEY)
     }
   }
 
@@ -84,7 +116,7 @@
         body: { texto: aiText.trim(), imageBase64, mimeType },
       })
       if (error) throw error
-      aiProposal = data as typeof aiProposal
+      aiProposal = data as AiProposal
     } catch (error) {
       aiError = error instanceof Error
         ? `La propuesta con IA no está disponible. Puedes completar el formulario a mano. (${error.message})`
@@ -96,10 +128,21 @@
 
   function confirmarPropuesta(): void {
     if (!aiProposal) return
-    if (aiProposal.flores) formData.flores = aiProposal.flores
-    if (aiProposal.colores) formData.colores = aiProposal.colores
-    if (aiProposal.ocasion) formData.ocasion = aiProposal.ocasion
-    if (aiProposal.preferencias) formData.preferencias = aiProposal.preferencias
+    formData = {
+      ...formData,
+      correo: formData.correo || sessionEmail,
+      tamano: aiProposal.tamano,
+      flores: aiProposal.flores,
+      follaje: aiProposal.follaje,
+      extras: aiProposal.extras,
+      ocasion: aiProposal.ocasion,
+      colores: aiProposal.colores,
+      envoltura: aiProposal.envoltura,
+      dedicatoria: aiProposal.dedicatoria,
+      preferencias: aiProposal.preferencias,
+      observaciones: aiProposal.observaciones,
+    }
+    saveDraft()
     aiProposal = null
   }
 
@@ -107,25 +150,35 @@
     event.preventDefault()
     submitted = false
     submitError = ''
-    if (!sessionEmail) {
-      submitError = 'Debes iniciar sesión para crear un pedido.'
+    needsSignIn = false
+    if (!hasNombre || !hasCorreo || !hasTamano || !hasFlores || !hasOccasion || !hasColors || !hasWrapping || !hasPreferences) return
+    saveDraft()
+
+    if (!sessionEmail || !sessionUserId) {
+      needsSignIn = true
+      submitError = 'Inicia sesión o regístrate para guardar el pedido. Conservamos los datos de este formulario.'
       return
     }
-    if (!hasNombre || !hasCorreo || !hasTamano || !hasFlores || !hasOccasion || !hasColors || !hasWrapping || !hasPreferences) return
+    if (userRole !== 'cliente') {
+      submitError = 'Solo una cuenta de cliente puede crear un pedido.'
+      return
+    }
 
     try {
       await onCreate({
-        cliente: { nombre: formData.nombre.trim(), correo: formData.correo.trim(), telefono: formData.telefono.trim() },
-        ramo: { tamano: formData.tamano, flores: formData.flores.trim(), follaje: formData.follaje.trim(), extras: formData.extras.trim() },
+        cliente: { usuario_id: sessionUserId, nombre: formData.nombre.trim(), correo: formData.correo.trim(), telefono: formData.telefono.trim() },
+        ramo: { usuario_id: sessionUserId, tamano: formData.tamano, flores: formData.flores.trim(), follaje: formData.follaje.trim(), extras: formData.extras.trim() },
         personalizacion: { ocasion: formData.ocasion, colores: formData.colores.trim(), envoltura: formData.envoltura, dedicatoria: formData.dedicatoria.trim() },
         detalle_pedido: { preferencias: formData.preferencias.trim(), observaciones: formData.observaciones.trim(), instrucciones_armado: formData.extras.trim() },
       })
-      sessionStorage.removeItem(DRAFT_KEY)
+      if (sessionUserId) sessionStorage.removeItem(`${DRAFT_KEY}.${sessionUserId}`)
+      sessionStorage.removeItem(GUEST_DRAFT_KEY)
       formData = {
         nombre: '', correo: '', telefono: '', tamano: '', flores: '', follaje: '',
         extras: '', ocasion: '', colores: '', envoltura: '', dedicatoria: '',
         preferencias: '', observaciones: '',
       }
+      draftRestored = false
       submitted = true
     } catch (error) {
       submitError = error instanceof Error ? error.message : 'No se pudo crear el pedido.'
@@ -137,7 +190,13 @@
 
 <section id="nuevo-pedido" class="form-section spotlight-card" data-glow aria-labelledby="titulo-formulario">
   <div class="section-heading"><div><p class="eyebrow">Cliente comprador</p><h2 id="titulo-formulario">Nuevo pedido</h2></div><p class="state-note">Estado inicial: <strong>recibido</strong></p></div>
-  {#if !sessionEmail}<p class="state-note">Inicia sesión para guardar el pedido en Supabase.</p>{/if}
+  {#if userRole === 'florista'}
+    <p class="state-note">La cuenta florista puede consultar y actualizar pedidos, pero no crear pedidos de cliente.</p>
+  {:else if sessionEmail && userRole !== 'cliente'}
+    <p class="state-note">No se pudo determinar el rol de la cuenta. Cierra sesión y vuelve a ingresar.</p>
+  {:else}
+  {#if !sessionEmail}<p class="state-note">Puedes completar el formulario sin iniciar sesión; te pediremos acceder para guardarlo.</p>{/if}
+  {#if draftRestored}<p class="success-message" role="status">Recuperamos el borrador de este formulario. Revísalo antes de guardarlo.</p>{/if}
   <form on:submit={handleSubmit} on:input={saveDraft} novalidate>
     <fieldset class="ai-assistant">
       <legend>Asistente con inteligencia artificial</legend>
@@ -157,7 +216,10 @@
       {#if aiError}<p class="error-message" role="alert">{aiError}</p>{/if}
       {#if aiProposal}
         <div class="ai-proposal" role="region" aria-label="Propuesta de inteligencia artificial">
-          <p><strong>Propuesta:</strong> {aiProposal.flores || 'Flores por definir'} · {aiProposal.colores || 'Colores por definir'} · {aiProposal.ocasion || 'Ocasión por definir'}</p>
+          <p><strong>Ramo:</strong> {aiProposal.tamano} · {aiProposal.flores} · {aiProposal.colores} · {aiProposal.ocasion}</p>
+          <p><strong>Follaje:</strong> {aiProposal.follaje} · <strong>Envoltura:</strong> {aiProposal.envoltura}</p>
+          <p><strong>Extras:</strong> {aiProposal.extras} · <strong>Dedicatoria sugerida:</strong> {aiProposal.dedicatoria}</p>
+          <p><strong>Detalles:</strong> {aiProposal.preferencias}</p>
           <button type="button" on:click={confirmarPropuesta}>Confirmar propuesta</button>
         </div>
       {/if}
@@ -179,6 +241,12 @@
     </div>
     <button type="submit">Crear pedido</button>
     {#if submitted}<p class="success-message" role="status">Pedido creado y guardado en Supabase.</p>{/if}
-    {#if submitError}<p class="error-message" role="alert">{submitError}</p>{/if}
+    {#if submitError}
+      <p class="error-message" role="alert">
+        {submitError}
+        {#if needsSignIn}<a href="#sesion">Iniciar sesión</a>{/if}
+      </p>
+    {/if}
   </form>
+  {/if}
 </section>
