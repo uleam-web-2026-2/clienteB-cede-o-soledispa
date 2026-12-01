@@ -8,10 +8,11 @@
 | Dirección del módulo de pago | Pendiente de despliegue público |
 | Ruta del registro | `/#nuevo-pedido` |
 | Ruta del aviso de privacidad | `/privacidad.html` |
-| Usuario cliente de ejemplo | Crear un usuario inventado en Supabase Auth |
-| Usuario florista de ejemplo | Crear un usuario inventado en Supabase Auth |
+| Usuario cliente de ejemplo | Crear en Supabase Auth; el trigger le asigna el rol `cliente` |
+| Usuario florista de ejemplo | Crear en Supabase Auth y promover su perfil a `florista` con SQL administrativo |
 | Registro de prueba | Completar con un pedido real antes de demostrar |
-| Rol que no puede cambiar estado | Pendiente de definir con política |
+| Reglas acordadas | Cliente ve sus pedidos, cancela solo en `recibido` y paga cuando está `listo`; florista ve todos y avanza estados |
+| Aplicación de las políticas | Ejecutar [roles_rls.sql](hito3/roles_rls.sql) en Supabase y completar las pruebas por rol |
 
 Palabras legítimas de «Datos creíbles»: ninguna declarada.
 
@@ -28,16 +29,20 @@ Palabras legítimas de «Datos creíbles»: ninguna declarada.
 
 ## 3. Matriz rol × tabla × operación
 
-Completar con las políticas reales exportadas.
+Las políticas están preparadas en [roles_rls.sql](hito3/roles_rls.sql). Ejecutarlas y verificar en `pg_policies` antes de marcar esta sección como probada.
 
 | Tabla / operación | Sin sesión | Cliente | Florista | ¿Política escrita? |
 |---|---:|---:|---:|---|
-| `clientes` leer | Sí | Sí | Sí | Sí |
-| `ramos` leer | Sí | Sí | Sí | Sí |
-| `pedidos` leer | Sí | Sí | Sí | Sí |
-| `pedidos` crear | No | Sí | Sí | Sí |
-| `pedidos` cambiar estado | No | Pendiente | Pendiente | Pendiente |
-| `eventos_embudo` leer/escribir | No | Sí propio | Sí propio | Sí |
+| `perfiles` leer rol | No | Propio | Propio | Sí |
+| `clientes` leer | No | Propios | Todos | Sí |
+| `ramos` leer | No | Propios y de sus pedidos | Todos | Sí |
+| `pedidos` leer | No | Propios | Todos | Sí |
+| `pedidos` crear | No | Sí, propios | No | Sí |
+| `pedidos` cancelar | No | Solo propios en `recibido` | No | Sí |
+| `pedidos` marcar pagado | No | Solo propios en `listo` | Sí, al sincronizar | Sí |
+| `pedidos` avanzar preparación | No | No | Sí, por transición | Sí |
+| `personalizaciones` y `detalles_pedido` leer | No | De sus pedidos | Todos | Sí |
+| `eventos_embudo` leer/escribir | No | Propios | Propios | Sí |
 
 ## 4. Operación sin señal
 
@@ -69,10 +74,11 @@ Completar con las políticas reales exportadas.
 
 | Dato | Valor |
 |---|---|
-| Qué hace | Propone flores, colores, ocasión y preferencias |
-| Proveedor | Google Gemini Flash |
+| Qué hace | Propone tamaño, flores, follaje, colores, ocasión, envoltura, extras, dedicatoria y detalles |
+| Proveedor | Google Gemini 3.5 Flash-Lite |
 | Función | `asistente-pedido` |
-| Confirmación | La propuesta solo se aplica al pulsar «Confirmar propuesta» |
+| Datos personales | No inventa nombre ni teléfono; completa el correo con la sesión cuando está disponible |
+| Confirmación | La propuesta se aplica al pulsar «Confirmar propuesta»; el cliente revisa y envía el pedido |
 
 ## 7. Embudo
 

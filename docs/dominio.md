@@ -12,8 +12,8 @@ Como lo adaptamos a Ecuador: se consideran entregas locales, pagos disponibles e
 ## La entidad que cambia de estado
 
 Entidad: Pedido
-Estados: recibido -> confirmado -> en preparación -> listo -> entregado; también puede terminar en cancelado.
-Quien provoca cada cambio: el cliente crea el pedido en recibido; la florista lo confirma, lo prepara y lo marca como listo y entregado. El cliente puede cancelarlo mientras esté recibido.
+Estados: recibido -> confirmado -> en preparación -> listo -> pagado; también puede terminar en cancelado.
+Quien provoca cada cambio: el cliente crea el pedido en recibido; la florista lo confirma, lo prepara y lo marca como listo. El cliente paga su pedido cuando está listo; la florista también puede marcarlo pagado al sincronizar el cambio pendiente. El cliente solo puede cancelar mientras esté recibido.
 
 ## Los dos roles
 
@@ -25,6 +25,8 @@ Quien provoca cada cambio: el cliente crea el pedido en recibido; la florista lo
 El rol que la usa: Florista.
 La pregunta que responde: ¿Qué ramos tengo que armar hoy, en qué orden, y cuáles ya están listos?
 
-## Pendientes
+## Reglas confirmadas
 
-- Confirmar si el cliente también puede cancelar un pedido en estado confirmado.
+- El cliente no puede cancelar un pedido confirmado.
+- Solo la florista puede avanzar la preparación del pedido.
+- El cliente solo puede marcar pagado su propio pedido cuando está listo.
