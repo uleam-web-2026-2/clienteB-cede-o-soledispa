@@ -95,7 +95,7 @@ La propuesta de IA se generó y se aplicó al formulario; al completar los datos
 | Analítica web | Pendiente | Pendiente | Pendiente |
 | Red social | Pendiente | Pendiente | Pendiente |
 
-Las cinco sesiones de usabilidad están registradas por separado en [resultados.md](hito3/pruebas/resultados.md); no se cuentan como métricas de una campaña pública. La publicación de TikTok del 2026-12-01 reporta 0 interacciones; las vistas no se informaron y falta confirmar el destino enlazado a la app. Supabase registra llegadas de cuentas autenticadas, altas con sesión y pedidos pagados; no cuenta las visitas anónimas ni el alcance de una publicación. Se corrigió el seguimiento para que iniciar sesión no cuente como un nuevo registro y crear un pedido no cuente como conversión pagada. La propiedad GA4 está creada, se recibió el ID `G-Z08S0RJXET` y el control opcional de consentimiento está implementado. Falta configurar `VITE_GA4_MEASUREMENT_ID` en Render, desplegar y verificar los eventos. El parámetro `?ref=prueba` identifica tráfico de prueba y no debe contarse como red social.
+Las cinco sesiones de usabilidad están registradas por separado en [resultados.md](hito3/pruebas/resultados.md); no se cuentan como métricas de una campaña pública. La publicación de TikTok del 2026-12-01 reporta 0 interacciones; las vistas no se informaron y falta confirmar el destino enlazado a la app. Supabase registra llegadas de cuentas autenticadas, altas con sesión y pedidos pagados; no cuenta las visitas anónimas ni el alcance de una publicación. Se corrigió el seguimiento para que iniciar sesión no cuente como un nuevo registro y crear un pedido no cuente como conversión pagada. La propiedad GA4 está creada, el ID `G-Z08S0RJXET` está configurado en Render y el control opcional de consentimiento está implementado. Falta desplegar la corrección de inicialización y verificar los eventos. El parámetro `?ref=prueba` identifica tráfico de prueba y no debe contarse como red social.
 
 ## 8. Recuadro de cumplimiento
 
@@ -119,7 +119,7 @@ Las casillas pendientes solo se marcarán después de completar y registrar cada
 
 1. **Completar RLS.** Validar acceso sin sesión, creación con otro propietario, datos relacionados y secuencia completa de la florista según [roles.md](hito3/pruebas/roles.md).
 2. **Accesibilidad y auditoría.** Probar teclado y lector de pantalla, y registrar la auditoría antes/después.
-3. **Red social y embudo.** Confirmar la URL de destino de la app incluida en TikTok; configurar el ID GA4 en Render y completar [el registro](hito3/red_social/registro.md) con las métricas observadas.
+3. **Red social y embudo.** Confirmar la URL de destino de la app incluida en TikTok; desplegar la corrección GA4 y completar [el registro](hito3/red_social/registro.md) con las métricas observadas.
 4. **Desplegar todos los cambios finales**, incluida la configuración GA4.
 5. **Al final, repetir la tarea 2** después del despliegue para comprobar si la aclaración de IA evita la confusión reportada por P2.
 

@@ -59,11 +59,10 @@
     const analyticsWindow = window as AnalyticsWindow
     if (!analyticsWindow.gtag) {
       analyticsWindow.dataLayer = analyticsWindow.dataLayer || []
-      analyticsWindow.gtag = (...args: unknown[]) => {
-        analyticsWindow.dataLayer?.push(args)
+      analyticsWindow.gtag = function () {
+        analyticsWindow.dataLayer?.push(arguments)
       }
       analyticsWindow.gtag('js', new Date())
-      analyticsWindow.gtag('config', GA4_MEASUREMENT_ID, { send_page_view: false })
 
       const script = document.createElement('script')
       script.async = true
@@ -71,7 +70,7 @@
       script.onerror = () => console.error('No se pudo cargar la etiqueta de Google Analytics 4.')
       document.head.appendChild(script)
     }
-    analyticsWindow.gtag('event', 'page_view')
+    analyticsWindow.gtag('config', GA4_MEASUREMENT_ID)
   }
 
   function trackAnalyticsEvent(name: 'sign_up' | 'purchase', parameters: Record<string, string> = {}): void {
