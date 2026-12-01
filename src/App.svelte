@@ -373,10 +373,11 @@
     const { data: sessionData } = await supabase.auth.getSession()
     const userId = sessionData.session?.user.id
     if (!userId) return
-    const ref = new URLSearchParams(window.location.search).get('ref') || 'directo'
+    const params = new URLSearchParams(window.location.search)
+    const source = params.get('ref') || params.get('utm_source') || 'directo'
     const row: Record<string, unknown> = {
       usuario_id: userId,
-      origen: ref,
+      origen: source,
       pedido_id: pedidoId,
     }
     if (etapa === 'llegada') row.llego_en = new Date().toISOString()
