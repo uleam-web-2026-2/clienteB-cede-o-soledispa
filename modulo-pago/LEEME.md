@@ -1,7 +1,37 @@
 # Microfrontend de pago - Roses Lolas
 
-## Dirección publicada
-Pendiente de publicar en una dirección pública propia.
+## Publicación en Render
+
+Este microfrontend se publica como un sitio estático independiente de la aplicación:
+
+| Campo | Valor |
+|---|---|
+| Root Directory | `modulo-pago` |
+| Build Command | `npm ci && npm run build` |
+| Publish Directory | `dist` |
+| Variable `NODE_VERSION` | `22` |
+
+Al terminar el despliegue, la página de demostración debe abrir en la raíz del sitio y el componente en:
+
+`https://<URL-DEL-MODULO>/modulo-pago.js`
+
+En **Settings → Headers** del sitio del módulo, agregar:
+
+| Campo | Valor |
+|---|---|
+| Path | `/*` |
+| Name | `Access-Control-Allow-Origin` |
+| Value | `https://<URL-DE-LA-APLICACION>` |
+
+La URL permitida debe ser el origen exacto de la aplicación, sin una ruta ni `/` final.
+En el sitio de la aplicación, configurar `VITE_MODULO_PAGO_URL` con la URL completa del
+archivo `modulo-pago.js`. Después, volver a desplegar la aplicación porque Vite incorpora
+las variables `VITE_` durante la compilación.
+
+Para probar la integración local, ejecutar `npm run build` y después `npm run preview`
+dentro de `modulo-pago/`; el componente queda en
+`http://127.0.0.1:4174/modulo-pago.js`. En el `.env` de la aplicación, usar ese valor
+para `VITE_MODULO_PAGO_URL`.
 
 ## Contrato
 

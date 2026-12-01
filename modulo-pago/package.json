@@ -4,8 +4,11 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite --host 127.0.0.1 --port 4173",
-    "build": "vite build",
+    "dev": "vite --host 127.0.0.1 --port 4174",
+    "build": "npm run build:demo && npm run build:element",
+    "build:demo": "vite build",
+    "build:element": "vite build --config vite.element.config.ts",
+    "preview": "vite preview --host 127.0.0.1 --port 4174",
     "check": "tsc --noEmit"
   },
   "dependencies": {

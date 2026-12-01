@@ -4,11 +4,29 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Pago de prueba - Roses Lolas</title>
+    <style>
+      body {
+        max-width: 48rem;
+        margin: 2rem auto;
+        padding: 0 1rem;
+        color: #2d1722;
+        font-family: system-ui, sans-serif;
+      }
+      #eventos {
+        padding: 1rem;
+        border: 1px solid #ded6dd;
+        border-radius: 0.5rem;
+        overflow-wrap: anywhere;
+      }
+    </style>
   </head>
   <body>
     <main>
+      <h1>Microfrontend de pago</h1>
       <modulo-pago monto="45" pedido="1001" cupon="BIENVENIDA10"></modulo-pago>
+      <h2>Eventos recibidos</h2>
+      <ul id="eventos" aria-live="polite"></ul>
     </main>
-    <script type="module" src="/src/modulo-pago.ts"></script>
+    <script type="module" src="/src/demo.ts"></script>
   </body>
 </html>

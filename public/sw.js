@@ -5,7 +5,6 @@ const APP_SHELL = [
   '/favicon.svg',
   '/privacidad.html',
   '/roses-lolas-logo.jpeg',
-  '/modulo-pago/modulo-pago.js',
   '/icons/roses-lolas-192.png',
   '/icons/roses-lolas-512.png',
 ]
@@ -64,6 +63,7 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return
 
   const url = new URL(event.request.url)
+  if (url.pathname.endsWith('/modulo-pago.js')) return
   if (url.pathname.startsWith('/rest/v1/') || url.pathname.startsWith('/auth/v1/') ||
       url.hostname.includes('supabase.co') || url.pathname.includes('supabase.co/functions')) return
 

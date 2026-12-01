@@ -11,8 +11,9 @@ export class ModuloPago extends LitElement {
   @state() private estado: 'formulario' | 'procesando' | 'aprobado' | 'rechazado' = 'formulario'
 
   private get montoFinal(): number {
+    const monto = Number(this.monto)
     const valido = this.cupon.trim().toUpperCase() === 'BIENVENIDA10'
-    return valido ? Math.round(this.monto * 0.9 * 100) / 100 : this.monto
+    return valido ? Math.round(monto * 0.9 * 100) / 100 : monto
   }
 
   private async pagar(event: SubmitEvent): Promise<void> {
