@@ -31,7 +31,10 @@ las variables `VITE_` durante la compilación.
 Para probar la integración local, ejecutar `npm run build` y después `npm run preview`
 dentro de `modulo-pago/`; el componente queda en
 `http://127.0.0.1:4174/modulo-pago.js`. En el `.env` de la aplicación, usar ese valor
-para `VITE_MODULO_PAGO_URL`.
+para `VITE_MODULO_PAGO_URL`. Esta dirección solo funciona en la computadora local mientras
+el preview siga ejecutándose; no se debe configurar así en Render. En Render, el servicio
+de la aplicación debe usar la dirección HTTPS del módulo publicado:
+`https://roses-lolas-modulo-pago.onrender.com/modulo-pago.js`.
 
 ## Contrato
 
