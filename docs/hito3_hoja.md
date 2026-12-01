@@ -73,6 +73,8 @@ Las políticas están aplicadas y se observaron 13 políticas en seis tablas en 
 
 El script se solicita desde `https://roses-lolas-modulo-pago.onrender.com/modulo-pago.js`. La respuesta `200 OK`, CORS y los flujos simulados de rechazo y aprobación se validaron correctamente.
 
+La app aplica `BIENVENIDA10` cuando se abre con un parámetro de referencia (`?ref=...`); el módulo muestra el cupón y el total con 10% de descuento. Validado correctamente: $45 pasa a $40.50. No hay un campo de ingreso manual del cupón.
+
 ## 6. Asistente con IA
 
 | Dato | Valor |
@@ -93,14 +95,13 @@ La propuesta de IA se generó y se aplicó al formulario; al completar los datos
 | Analítica web | Pendiente | Pendiente | Pendiente |
 | Red social | Pendiente | Pendiente | Pendiente |
 
-Fecha de publicación: Pendiente.
-Analítica: Pendiente de elegir y configurar entre las opciones aprobadas.
+Las cinco sesiones de usabilidad están registradas por separado en [resultados.md](hito3/pruebas/resultados.md); no se cuentan como métricas de una campaña pública. La publicación de TikTok del 2026-12-01 reporta 0 interacciones; las vistas no se informaron y falta confirmar el destino enlazado a la app. Supabase registra llegadas de cuentas autenticadas, altas con sesión y pedidos pagados; no cuenta las visitas anónimas ni el alcance de una publicación. Se corrigió el seguimiento para que iniciar sesión no cuente como un nuevo registro y crear un pedido no cuente como conversión pagada. La propiedad GA4 está creada, se recibió el ID `G-Z08S0RJXET` y el control opcional de consentimiento está implementado. Falta configurar `VITE_GA4_MEASUREMENT_ID` en Render, desplegar y verificar los eventos. El parámetro `?ref=prueba` identifica tráfico de prueba y no debe contarse como red social.
 
 ## 8. Recuadro de cumplimiento
 
 - [x] Publicado con HTTPS
 - [x] Todas las vistas comprobadas y las políticas RLS configuradas
-- ☐ Cinco pruebas con sus cambios
+- [x] Cinco sesiones registradas y cambios derivados documentados; P3 tuvo T3 y T4 `NR`, y la aclaración de IA requiere una repetición para comprobar su efecto
 - ☐ Embudo medido con analítica de un tercero
 - [x] Operación sin señal con su conflicto; Supabase no carga sesión, rol ni pedidos en un inicio en frío
 - [x] Módulo de pago cargado desde su dirección y respuesta 200 verificada en Network
@@ -116,9 +117,10 @@ Analítica: Pendiente de elegir y configurar entre las opciones aprobadas.
 
 Las casillas pendientes solo se marcarán después de completar y registrar cada validación:
 
-1. **Ahora: pruebas con participantes.** Realizar las cuatro tareas con P1–P5 y registrar consentimiento, resultados y observaciones en [el protocolo](hito3/pruebas/resultados.md).
-2. **Completar RLS.** Validar acceso sin sesión, creación con otro propietario, datos relacionados y secuencia completa de la florista según [roles.md](hito3/pruebas/roles.md).
-3. **Accesibilidad y auditoría.** Probar teclado y lector de pantalla, y registrar la auditoría antes/después.
-4. **Embudo.** Acordar una herramienta de analítica de terceros aprobada y completar los datos pendientes de la sección 7.
+1. **Completar RLS.** Validar acceso sin sesión, creación con otro propietario, datos relacionados y secuencia completa de la florista según [roles.md](hito3/pruebas/roles.md).
+2. **Accesibilidad y auditoría.** Probar teclado y lector de pantalla, y registrar la auditoría antes/después.
+3. **Red social y embudo.** Confirmar la URL de destino de la app incluida en TikTok; configurar el ID GA4 en Render y completar [el registro](hito3/red_social/registro.md) con las métricas observadas.
+4. **Desplegar todos los cambios finales**, incluida la configuración GA4.
+5. **Al final, repetir la tarea 2** después del despliegue para comprobar si la aclaración de IA evita la confusión reportada por P2.
 
 No se requiere una captura por cada tarea; basta con completar el registro. Las casillas se marcarán cuando haya resultados observados.

@@ -6,6 +6,14 @@
   import { listPendingStatus, queueStatusChange, removePendingStatus } from './lib/offlineQueue'
   import type { Pedido, RolUsuario } from './tipos'
 
+  type AnalyticsConsent = 'pending' | 'accepted' | 'rejected'
+  type AnalyticsWindow = Window & {
+    dataLayer?: unknown[]
+    gtag?: (...args: unknown[]) => void
+  }
+
+  const GA4_MEASUREMENT_ID = (import.meta.env.VITE_GA4_MEASUREMENT_ID as string | undefined)?.trim() || ''
+  const ANALYTICS_CONSENT_KEY = 'roses-lolas.analytics-consent'
   let orders: Pedido[] = []
   let selectedOrder: Pedido | null = null
   let loading = true
@@ -34,6 +42,80 @@
   let paymentModuleLoading = true
   let pendingCount = 0
   let selectedPendingStatus = new Set<string>()
+  let analyticsConsent: AnalyticsConsent = 'pending'
+  let showAnalyticsConsent = false
+
+  function isValidGa4MeasurementId(): boolean {
+    return /^G-[A-Z0-9]+$/i.test(GA4_MEASUREMENT_ID)
+  }
+
+  function initializeGoogleAnalytics(): void {
+    if (analyticsConsent !== 'accepted' || !GA4_MEASUREMENT_ID) return
+    if (!isValidGa4MeasurementId()) {
+      console.error('El ID de medición de GA4 no tiene un formato válido.')
+      return
+    }
+
+    const analyticsWindow = window as AnalyticsWindow
+    if (!analyticsWindow.gtag) {
+      analyticsWindow.dataLayer = analyticsWindow.dataLayer || []
+      analyticsWindow.gtag = (...args: unknown[]) => {
+        analyticsWindow.dataLayer?.push(args)
+      }
+      analyticsWindow.gtag('js', new Date())
+      analyticsWindow.gtag('config', GA4_MEASUREMENT_ID, { send_page_view: false })
+
+      const script = document.createElement('script')
+      script.async = true
+      script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(GA4_MEASUREMENT_ID)}`
+      script.onerror = () => console.error('No se pudo cargar la etiqueta de Google Analytics 4.')
+      document.head.appendChild(script)
+    }
+    analyticsWindow.gtag('event', 'page_view')
+  }
+
+  function trackAnalyticsEvent(name: 'sign_up' | 'purchase', parameters: Record<string, string> = {}): void {
+    if (analyticsConsent !== 'accepted') return
+    const analyticsWindow = window as AnalyticsWindow
+    analyticsWindow.gtag?.('event', name, parameters)
+  }
+
+  function clearAnalyticsCookies(): void {
+    for (const cookie of document.cookie.split(';')) {
+      const name = cookie.split('=')[0].trim()
+      if (name === '_ga' || name.startsWith('_ga_')) {
+        document.cookie = `${name}=; Max-Age=0; Path=/; SameSite=Lax`
+      }
+    }
+  }
+
+  function setAnalyticsConsent(consent: Exclude<AnalyticsConsent, 'pending'>): void {
+    analyticsConsent = consent
+    localStorage.setItem(ANALYTICS_CONSENT_KEY, consent)
+    showAnalyticsConsent = false
+    if (consent === 'accepted') initializeGoogleAnalytics()
+    else clearAnalyticsCookies()
+  }
+
+  function openAnalyticsPreferences(): void {
+    if (isValidGa4MeasurementId()) showAnalyticsConsent = true
+  }
+
+  function readAnalyticsConsent(): void {
+    if (!GA4_MEASUREMENT_ID) return
+    if (!isValidGa4MeasurementId()) {
+      console.error('El ID de medición de GA4 no tiene un formato válido.')
+      return
+    }
+
+    const storedConsent = localStorage.getItem(ANALYTICS_CONSENT_KEY)
+    if (storedConsent === 'accepted' || storedConsent === 'rejected') {
+      analyticsConsent = storedConsent
+      if (analyticsConsent === 'accepted') initializeGoogleAnalytics()
+    } else {
+      showAnalyticsConsent = true
+    }
+  }
 
   function hasHttpStatus(error: unknown, status: number): boolean {
     if (typeof error !== 'object' || error === null) return false
@@ -273,6 +355,7 @@
       orders = orders.map((current) => current.id === order.id ? data as Pedido : current)
       if (selectedOrder?.id === order.id) selectedOrder = data as Pedido
       await registrarEventoEmbudo('completado', order.id)
+      trackAnalyticsEvent('purchase', { currency: 'USD' })
     } else if (error) {
       paymentMessage = `El pago fue aprobado, pero no se pudo actualizar el pedido: ${error.message}`
     } else {
@@ -303,7 +386,8 @@
       row.completo_en = new Date().toISOString()
       row.cupon_usado = localStorage.getItem('roses-lolas.cupon') || null
     }
-    await supabase.from('eventos_embudo').insert(row)
+    const { error } = await supabase.from('eventos_embudo').insert(row)
+    if (error) console.error(`No se pudo registrar el evento de embudo "${etapa}".`, error)
   }
 
   async function loadPaymentModule(): Promise<void> {
@@ -385,7 +469,7 @@
       sessionUserId = userId
       if (role) {
         authMessage = `Sesión iniciada como ${role}.`
-        await registrarEventoEmbudo('registro')
+        await registrarEventoEmbudo('llegada')
         await loadOrders()
       }
     }
@@ -404,18 +488,21 @@
     })
     if (error) {
       authMessage = `No se pudo registrar: ${error.message}`
-    } else if (data.session) {
-      sessionEmail = data.user?.email || email
-      const userId = data.user?.id || null
-      const role = userId ? await loadUserRole(userId) : null
-      sessionUserId = userId
-      if (role) {
-        authMessage = 'Registro creado. Sesión iniciada como cliente.'
-        await registrarEventoEmbudo('registro')
-        await loadOrders()
-      }
     } else {
-      authMessage = 'Revisa tu correo y confirma el registro antes de iniciar sesión.'
+      if (data.user) trackAnalyticsEvent('sign_up', { method: 'email' })
+      if (data.session) {
+        sessionEmail = data.user?.email || email
+        const userId = data.user?.id || null
+        const role = userId ? await loadUserRole(userId) : null
+        sessionUserId = userId
+        if (role) {
+          authMessage = 'Registro creado. Sesión iniciada como cliente.'
+          await registrarEventoEmbudo('registro')
+          await loadOrders()
+        }
+      } else {
+        authMessage = 'Revisa tu correo y confirma el registro antes de iniciar sesión.'
+      }
     }
     submittingAuth = false
   }
@@ -464,7 +551,6 @@
       .insert({ ...order.detalle_pedido, pedido_id: pedido.id })
     if (detailError) throw detailError
 
-    await registrarEventoEmbudo('completado', pedido.id)
     await loadOrders()
   }
 
@@ -473,6 +559,7 @@
     window.addEventListener('offline', () => offlineMode = true)
     window.addEventListener('online', () => offlineMode = false)
     readOrderFilter()
+    readAnalyticsConsent()
     coupon = new URLSearchParams(window.location.search).get('ref') ? 'BIENVENIDA10' : ''
     if (coupon) localStorage.setItem('roses-lolas.cupon', coupon)
     else coupon = localStorage.getItem('roses-lolas.cupon') || ''
@@ -658,4 +745,20 @@
   {/key}
 </main>
 
-<footer><p><strong>Roses Lolas</strong> · Datos administrados con Supabase</p></footer>
+{#if showAnalyticsConsent}
+  <aside class="analytics-consent" aria-label="Preferencias de analítica">
+    <h2>¿Permites la analítica?</h2>
+    <p>Google Analytics 4 ayuda a medir visitas y uso. Solo se carga si aceptas. No se envían nombres, correos, teléfonos ni datos de pedidos. Puedes cambiar esta decisión después.</p>
+    <div class="analytics-consent-actions">
+      <button type="button" on:click={() => setAnalyticsConsent('accepted')}>Aceptar analítica</button>
+      <button class="secondary-button" type="button" on:click={() => setAnalyticsConsent('rejected')}>Rechazar</button>
+    </div>
+  </aside>
+{/if}
+
+<footer>
+  <p><strong>Roses Lolas</strong> · Datos administrados con Supabase</p>
+  {#if isValidGa4MeasurementId()}
+    <button class="secondary-button" type="button" on:click={openAnalyticsPreferences}>Preferencias de analítica</button>
+  {/if}
+</footer>
