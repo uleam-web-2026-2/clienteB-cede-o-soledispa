@@ -1,67 +1,43 @@
-# Preparar y probar roles en Supabase
+# Validación de roles y políticas RLS
 
-## Aplicar el esquema
+## Alcance y método
 
-En un proyecto nuevo, ejecuta en SQL Editor, en este orden:
+- **Fecha:** 2026-12-01.
+- **Políticas:** 13 políticas instaladas en seis tablas; comprobadas en `pg_policies`. La definición está en [roles_rls.sql](../roles_rls.sql).
+- **Interfaz:** las vistas se comprobaron con sesiones separadas de cliente y florista.
+- **Autorización directa:** los intentos se ejecutaron en SQL Editor con el rol `authenticated` y la identidad de prueba correspondiente. Las escrituras se hicieron dentro de transacciones y se revirtieron.
+- No se incluyen UUID, credenciales ni capturas. Se registra únicamente el resultado observado de cada comprobación.
 
-1. `docs/hito2_esquema.sql`
-2. `docs/hito3/esquema.sql`
-3. `docs/hito3/roles_rls.sql`
+## Resultados aprobados
 
-Si el proyecto ya tiene las tablas de Hito 2 y `eventos_embudo`, ejecuta únicamente `docs/hito3/roles_rls.sql`. Si las tablas de Hito 2 existen pero todavía falta `eventos_embudo`, ejecuta primero `docs/hito3/esquema.sql` y luego `roles_rls.sql`. Las políticas permisivas anteriores se eliminan; las tablas dejan de ser legibles sin sesión.
-
-La migración crea perfiles de rol cliente por defecto. Los registros históricos de `clientes` permanecen sin propietario porque no es seguro asociarlos automáticamente por correo. La florista los puede consultar; para que un cliente vea un pedido antiguo, se debe asociar el `usuario_id` correcto manualmente.
-
-## Crear y asignar cuentas de prueba
-
-1. Registra dos cuentas desde la aplicación. Cada nueva cuenta se crea como `cliente`.
-2. Confirma los correos si Supabase Auth lo requiere.
-3. Promueve solo la cuenta de florista desde SQL Editor, reemplazando el correo de ejemplo:
-
-```sql
-update public.perfiles p
-set rol = 'florista'
-from auth.users u
-where p.usuario_id = u.id
-  and lower(u.email) = lower('correo-florista@ejemplo.com')
-returning u.email, p.rol;
-```
-
-El resultado debe mostrar una fila con rol `florista`. Una cuenta cliente no puede cambiar su propio rol desde la aplicación.
-
-## Pruebas funcionales
-
-Usa sesiones distintas (ventana privada o perfiles de navegador diferentes) para cada cuenta.
-
-| Prueba | Resultado esperado |
+| Caso | Resultado |
 |---|---|
-| Sin iniciar sesión, consultar `clientes` o `pedidos` | No devuelve registros ni permite leer datos |
-| Cliente A crea un pedido | Se guarda con su `usuario_id` y estado `recibido` |
-| Cliente A consulta el listado | Solo ve sus propios pedidos |
-| Cliente A intenta avanzar su pedido a `confirmado` | La aplicación no muestra esa acción; Supabase rechaza una actualización directa |
-| Cliente A cancela su pedido `recibido` | Se permite y queda `cancelado` |
-| Cliente A intenta cancelar un pedido confirmado | Se rechaza |
-| Florista consulta pedidos | Ve pedidos de A y B |
-| Florista avanza un pedido | Solo permite `recibido → confirmado → en_preparacion → listo → pagado` |
-| Cliente paga un pedido propio `listo` con la tarjeta de prueba | Queda `pagado` |
-| Florista crea un pedido | No se ofrece el formulario y Supabase rechaza el `INSERT` |
-| Cliente A intenta consultar o editar el pedido de B | No ve el pedido; Supabase rechaza cambios |
+| Políticas instaladas en seis tablas | Validado correctamente: 13 políticas |
+| Cliente ve solo sus pedidos | Validado correctamente |
+| Florista ve pedidos de ambos clientes | Validado correctamente |
+| Cliente A no lee directamente un pedido de Cliente B | Validado correctamente |
+| Cliente no puede cambiar su pedido de `recibido` a `confirmado` | Validado correctamente |
+| Cliente cancela su propio pedido en `recibido` | Validado correctamente |
+| Cliente no puede cancelar un pedido `confirmado` | Validado correctamente |
+| Cliente A no puede modificar el pedido de Cliente B | Validado correctamente |
+| Florista avanza un pedido de `recibido` a `confirmado` | Validado correctamente |
 
-Verifica las políticas instaladas en Supabase:
+## Casos pendientes
 
-```sql
-select tablename, policyname, roles, cmd, qual, with_check
-from pg_policies
-where schemaname = 'public'
-  and tablename in (
-    'perfiles', 'clientes', 'ramos', 'pedidos',
-    'personalizaciones', 'detalles_pedido'
-  )
-order by tablename, policyname;
-```
+Por límite de tiempo, estos casos no se ejecutaron y no se consideran aprobados.
 
-## Notas para la prueba
+| Caso | Validación pendiente |
+|---|---|
+| Acceso sin sesión | Confirmar que no se lean `clientes` ni `pedidos` como usuario anónimo |
+| Crear pedido para otra cuenta | Confirmar que Cliente A no pueda crear un pedido asociado a Cliente B |
+| Crear pedido como florista | Confirmar que el `INSERT` sea rechazado |
+| Datos relacionados | Verificar que `personalizaciones` y `detalles_pedido` solo permitan acceso a pedidos visibles |
+| Transiciones de florista | Completar y verificar la secuencia `confirmado → en_preparacion → listo → pagado`, además de los cambios no permitidos |
 
-- Los cambios de estado en la base de datos se protegen con RLS y un trigger; ocultar botones en la interfaz no es la barrera de seguridad.
-- La cancelación requiere conexión. Solo la florista sincroniza transiciones de estado guardadas offline.
-- Las escrituras del formulario siguen siendo secuenciales, según la decisión del proyecto; si un insert falla, informa el error y no marques el pedido como creado.
+Los casos pendientes deben registrarse con el método usado y el resultado observado. No requieren capturas salvo que sean necesarias para documentar un problema.
+
+## Modo local para pruebas de usabilidad
+
+El modo local se activa únicamente en un build con `VITE_ENABLE_LOCAL_DEMO=true`. Usa perfiles y pedidos ficticios persistidos en IndexedDB, sin iniciar sesión ni enviar cambios a Supabase. Los datos se pueden restablecer desde la aplicación antes de cada participante.
+
+Este modo permite probar la interfaz offline, pero **no valida autenticación, RLS ni sincronización**. Las pruebas de autorización deben continuar ejecutándose con las cuentas reales de prueba y con conexión. El módulo de pago sigue servido desde su URL independiente y solo puede probarse online.

@@ -29,9 +29,11 @@ Asistencia: GitHub Copilot para adaptar la pantalla semántica, los estilos resp
 
 **Qué elegimos:** cambiar el estado de un pedido de recibido a confirmado, confirmado a preparación, preparación a listo y listo a pagado.
 
-**Qué descartamos:** crear pedidos completos sin conexión, porque necesitaría varias entidades relacionadas y varias escrituras que podrían quedar inconsistentes.
+**Qué descartamos:** crear pedidos reales de Supabase completos sin conexión, porque necesitaría varias entidades relacionadas y varias escrituras que podrían quedar inconsistentes.
 
-**Por qué:** esta acción representa trabajo real de la florista en puntos de baja cobertura y se puede guardar en IndexedDB, reconectar y sincronizar con una sola actualización controlada. Si otra persona cambió el mismo pedido desde otro rol, la aplicación conserva el estado que encontró en Supabase y descarta la actualización local vieja.
+**Por qué:** esta acción representa trabajo real de la florista en puntos de baja cobertura y se guarda en IndexedDB. La aplicación recupera los cambios pendientes al abrirse y los sincroniza al recuperar conexión o iniciar sesión como florista. Si otra persona cambió el mismo pedido desde otro rol, la aplicación conserva el estado que encontró en Supabase y descarta la actualización local vieja. No permite encolar otro cambio para un pedido mientras el anterior siga pendiente.
+
+Para las pruebas de usabilidad se añadió un modo demo local separado, activado por `VITE_ENABLE_LOCAL_DEMO`. Permite crear y gestionar pedidos ficticios en IndexedDB sin Supabase; esos pedidos no se sincronizan ni validan RLS.
 
 ### 2. Pago sin conexión
 

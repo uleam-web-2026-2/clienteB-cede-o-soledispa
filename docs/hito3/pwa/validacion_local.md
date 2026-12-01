@@ -1,41 +1,36 @@
-# Validación local de la PWA
+# Validación local de PWA y modo de prueba
 
 ## Entorno
 
-- Servidor de producción local: `npm run preview -- --host 127.0.0.1 --port 4173`
-- URL: `http://127.0.0.1:4173/`
-- Navegador de escritorio Chromium integrado.
-- El origen `127.0.0.1` es un contexto seguro para desarrollo; no sustituye una publicación HTTPS pública.
+- Aplicación compilada con `VITE_ENABLE_LOCAL_DEMO=true`.
+- Aplicación servida con `npm run preview -- --host 127.0.0.1 --port 4173`.
+- Módulo de pago servido por separado en `http://127.0.0.1:4174/modulo-pago.js`.
+- Navegador Chromium integrado; service worker activo en el origen probado.
 
 ## Resultados
 
-| Prueba | Resultado | Evidencia |
-|---|---|---|
-| Primera visita | Aprobada | El shell carga y el service worker queda activo; se crea `roses-lolas-v2`. |
-| Segunda visita | Aprobada | La página queda controlada por `/sw.js`; el caché contiene 10 recursos del shell. |
-| Manifiesto | Aprobada | Respuesta 200; `start_url` `/`, `scope` `/`, `display` `standalone`; iconos 192 y 512 responden 200. |
-| Criterios de instalación de Chromium | Aprobada localmente | `Page.getInstallabilityErrors` devolvió una lista vacía. La instalación física no se ejecutó. |
-| Recarga sin red | Aprobada en la emulación de red | La página conserva el título, la vista principal y el logotipo. |
-| Recursos estáticos sin red | Aprobada | El aviso de privacidad, el logotipo y el módulo de pago se recuperan con estado 200 desde la respuesta del service worker. |
-| Aviso de conexión | Aprobada para eventos `offline`/`online` | El evento `offline` muestra el aviso y `online` lo quita. |
-| Datos del servidor | No se guardan en la caché PWA | No se encontraron URLs de `supabase.co` en las entradas de caché. Los datos no están disponibles sin conexión. |
+| Prueba | Resultado |
+|---|---|
+| Modo local y perfil cliente | Validado correctamente. |
+| Recarga de la app y pedidos locales sin conexión | Validado correctamente. |
+| Formulario manual sin IA | Validado correctamente. |
+| Bloqueo del pago sin conexión | Validado correctamente. |
+| Carga del módulo independiente y pago simulado online | Validado correctamente. |
+| Endpoint HTTPS del módulo y CORS desde la app publicada | Validado correctamente. |
+| `npm run check` | Validado correctamente. |
+| `npm run build:hito3` | Validado correctamente. |
+| `npm --prefix modulo-pago run build` | Validado correctamente. |
 
-El navegador de pruebas conservó `navigator.onLine === true` durante la emulación de red desconectada, aunque las solicitudes de red fallaron. Por eso el aviso se validó además disparando los eventos estándar `offline` y `online`. Se requiere repetir esta comprobación en Chrome/Android en modo avión.
+## Alcance y límites
 
-## Pruebas que faltan fuera del entorno local
+El modo local usa perfiles y pedidos ficticios guardados en el dispositivo. No consulta ni sincroniza con Supabase, por lo que estas pruebas no validan autenticación ni RLS. El shell PWA puede cargar sin conexión después de la primera visita, pero el módulo de pago en otra URL y la IA requieren Internet. La prueba local del módulo usa el mismo componente y el mismo patrón de origen independiente, pero no sustituye una prueba de pago desde el sitio desplegado.
 
-- Publicar la aplicación en una URL HTTPS pública.
-- Instalarla desde el menú de Chrome en Android y abrir la app instalada.
-- Repetir primera/segunda visita, modo avión y reconexión en el dispositivo.
-- Capturar pantallas del dispositivo para adjuntar como evidencia de entrega.
-- Probar en la URL publicada que Supabase no presenta datos antiguos sin conexión.
+La prueba descrita se realizó en Chromium de escritorio. Las comprobaciones y limitaciones de Android están registradas por separado en [validacion_android.md](./validacion_android.md).
 
-## Repetición
+## Preparación para participantes
 
-1. Ejecuta `npm run build:hito3`.
-2. Ejecuta `npm run preview -- --host 127.0.0.1 --port 4173`.
-3. Abre DevTools → Application → Service Workers y Cache Storage.
-4. Comprueba el manifiesto y limpia el almacenamiento para repetir la primera visita.
-5. Recarga para comprobar la segunda visita y que `roses-lolas-v2` contiene el shell.
-6. En DevTools → Network activa **Offline** y recarga.
-7. Desactiva **Offline**, espera la reconexión y verifica que las solicitudes de datos se consultan nuevamente en Supabase.
+1. Habilita `VITE_ENABLE_LOCAL_DEMO=true` antes de compilar el sitio destinado a las pruebas.
+2. Despliega y abre el sitio una vez con conexión para instalar el service worker y cachear el shell.
+3. Antes de cada participante, activa el modo local y usa **Restablecer datos**.
+4. Para tareas sin conexión, desconecta el dispositivo después de abrir la aplicación; IA y pago se prueban solo cuando se recupere Internet.
+5. Desactiva `VITE_ENABLE_LOCAL_DEMO` y vuelve a compilar después de las pruebas con participantes.
