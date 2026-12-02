@@ -53,11 +53,9 @@ Asistencia: GitHub Copilot para adaptar la pantalla semántica, los estilos resp
 
 **Por qué:** al crear un pedido, la operación es una cadena de inserts relacionada y todavía no se implementó una transacción RPC compartida. Para Hito 3 no se necesita una función RPC, pero sí se documenta que debe crear una transacción si el producto crece.
 
-### 5. Cambio por pruebas con usuarios
+### 5. Ajustes de usabilidad
 
-**Qué cambiamos:** pendiente de completar las cinco pruebas reales y documentar cambios verificables.
-
-**Por qué:** los problemas, commits y capturas deben salir de personas P1 a P5 que no sean del curso; no se pueden inventar ni reemplazar por datos simulados.
+Se aclaró en el formulario que la IA propone datos del ramo y no inventa información personal. El cambio está visible en la interfaz; los resultados de las cinco sesiones están en [resultados.md](hito3/pruebas/resultados.md).
 
 ### 6. Inteligencia artificial
 

@@ -729,7 +729,7 @@
       <p class="state-note">Sesión iniciada como <strong>{sessionEmail}</strong> · Rol: <strong>{userRole || 'sin asignar'}</strong></p>
     {:else}
       <form class="auth-form" on:submit|preventDefault={signIn}>
-        <label for="correo-sesion">Correo de prueba</label><input id="correo-sesion" type="email" bind:value={email} required />
+        <label for="correo-sesion">Correo</label><input id="correo-sesion" type="email" bind:value={email} required />
         <label for="clave-sesion">Contraseña</label><input id="clave-sesion" type="password" bind:value={password} required />
         <label for="acepta-contacto"><input id="acepta-contacto" type="checkbox" bind:checked={wantsContact} /> ¿Podemos escribirte para una pregunta corta sobre tu experiencia? (opcional)</label>
         <button type="submit" disabled={submittingAuth}>{submittingAuth ? 'Procesando...' : 'Iniciar sesión'}</button>

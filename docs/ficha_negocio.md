@@ -1,30 +1,11 @@
-# Ficha del negocio
+# Plantilla de ficha de negocio
 
-> Máximo 4 páginas. Se entrega en este archivo, antes de la sesión A de la semana 3.
-> No se califica: es el insumo de la compuerta de validación. Corregida y ampliada, se entrega como Hito 1 (5 %) en la semana 5.
+Este archivo reúne los criterios de elaboración. La ficha completada de Roses Lolas está en [hito1_ficha_del_negocio.md](hito1_ficha_del_negocio.md).
 
-## 1. Negocio de referencia
+## Contenido requerido
 
-[Caso tomado del canal Starter Story: qué vende, a quién, cómo cobra y qué cifras declara el fundador. Incluyan el enlace al video o artículo. Recuerden: las cifras las declaran los propios fundadores y no están auditadas.]
-
-## 2. Contraste obligatorio
-
-[Un caso comparable que fracasó o se estancó, con su hipótesis de por qué. El canal muestra ganadores: esta sección existe para que el sesgo de supervivencia quede visible.]
-
-## 3. Adaptación al Ecuador
-
-[Qué cambia al trasladarlo: medios de pago disponibles, facturación electrónica y régimen tributario (RUC o RISE), logística, poder adquisitivo del segmento y grado de informalidad del sector. Mínimo tres restricciones locales concretas.]
-
-## 4. Modelo preliminar
-
-[Entidades y relaciones, la máquina de estados y los dos roles con sus permisos. Esta sección es la que se evalúa en la compuerta.]
-
-Contrato estructural mínimo — verifiquen antes de entregar:
-
-- [ ] Dos entidades relacionadas como mínimo
-- [ ] Al menos una entidad con máquina de estados de tres o más estados
-- [ ] Al menos dos roles con permisos distintos sobre los mismos datos
-
-## 5. Declaración de IA
-
-[Qué herramientas se usaron y en qué secciones de esta ficha.]
+1. **Negocio de referencia:** producto o servicio, público, modelo de ingresos y fuente consultada.
+2. **Caso de contraste:** negocio comparable que fracasó o se estancó y una hipótesis sustentada sobre sus causas.
+3. **Adaptación local:** al menos tres restricciones concretas del mercado ecuatoriano.
+4. **Modelo de dominio:** entidades, relaciones, estados y permisos de los roles.
+5. **Declaración de IA:** herramientas utilizadas y secciones en las que se aplicaron.

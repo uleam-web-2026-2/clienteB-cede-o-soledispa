@@ -1,5 +1,7 @@
 # Hito 2 · Roses Lolas
 
+> Registro del estado al cierre del Hito 2. Las funciones incorporadas después se documentan en la [hoja del Hito 3](hito3_hoja.md).
+
 ## 1 · Tablas
 
 | Tabla | Columnas | Relación |

@@ -2,7 +2,7 @@
 
 **Integrantes:** Derek Josue Cedeño Soledispa y Henrry Josue Demera Pincay  
 **Producto:** Roses Lolas, florería con armado y entrega de ramos a pedido en Manta.  
-**Repositorio:** [clienteB-cede-o-soledispa](https://github.com/derekced/clienteB-cede-o-soledispa)
+**Repositorio:** [clienteB-cede-o-soledispa](https://github.com/uleam-web-2026-2/clienteB-cede-o-soledispa)
 
 ## 1. Negocio de referencia
 

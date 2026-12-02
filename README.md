@@ -15,16 +15,22 @@ Proyecto del Hilo Cliente (Aplicaciones para el Cliente Web), construido con Sve
 
 1. Clonar este repositorio:
 
+```powershell
 git clone https://github.com/uleam-web-2026-2/clienteB-cede-o-soledispa.git
+```
 
 2. Entrar a la carpeta del proyecto:
 
+```powershell
 cd clienteB-cede-o-soledispa
+```
 
 3. Instalar las dependencias:
 
+```powershell
 npm install
 npm --prefix modulo-pago ci
+```
 
 4. Configurar Supabase:
 
@@ -33,9 +39,11 @@ Copiar `.env.example` como `.env` y completar `VITE_SUPABASE_URL` y `VITE_SUPABA
 5. Para probar el pago localmente, copiar también la URL local del módulo desde
    `.env.example` al archivo `.env`. En una terminal:
 
+```powershell
 cd modulo-pago
 npm run build
 npm run preview
+```
 
 La variable `VITE_MODULO_PAGO_URL=http://127.0.0.1:4174/modulo-pago.js` apunta a este
 preview local del módulo. Funciona solo en la computadora donde se ejecuta y mientras el
@@ -43,7 +51,9 @@ preview está activo; no se debe usar como URL de producción.
 
 En otra terminal, desde la raíz:
 
+```powershell
 npm run dev
+```
 
 6. Abrir la URL de la aplicación que muestra la terminal (normalmente
    http://localhost:5173/). El preview del módulo estará en http://127.0.0.1:4174/.

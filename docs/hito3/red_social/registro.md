@@ -1,32 +1,44 @@
-# Registro del embudo
+# TikTok y medición del embudo
+
+## Publicación actual
+
+| Indicador | Resultado |
+|---|---|
+| Publicación | [TikTok](https://vt.tiktok.com/ZSs9wrCRm/) |
+| Fecha del registro | 2026-12-01 |
+| Vistas | 29 |
+| Me gusta / comentarios / compartidos / guardados | 3 / 1 / 0 / 3 |
+| Visualización promedio / finalización | 11,7 s / 55,6 % |
+| Tiempo total / nuevos seguidores | 1 min 45 s / 0 |
+| Clics al enlace | No disponibles en las estadísticas consultadas |
+| Destino | `https://clienteb-cede-o-soledispa.onrender.com/?utm_source=tiktok&utm_medium=social&utm_campaign=hito3` |
+
+El enlace usa UTM y no incluye `ref`; por lo tanto, atribuye la fuente sin activar el cupón `BIENVENIDA10`. Las métricas del video anterior, que fue eliminado, no se incluyen.
+
+## GA4
+
+| Evento o indicador | Resultado observado |
+|---|---|
+| Propiedad | `G-Z08S0RJXET` |
+| `page_view` | 6 eventos; solicitud `collect` con respuesta `204` |
+| `sign_up` | 1 evento |
+| `purchase` | 1 evento |
+| Otros eventos | `scroll`: 4; `form_start`: 2; `session_start`: 2; `first_visit`: 1 |
+| Fuente de campaña | No visible en las capturas; no se confirma atribución a `tiktok / social` o `hito3` |
+
+Los conteos corresponden a eventos agregados. Las capturas no muestran el periodo ni el filtro de fuente. `purchase` confirma el evento, pero no ingresos: la implementación actual envía la moneda, no el importe ni el identificador de transacción.
+
+## Supabase
+
+| Métrica con `origen=tiktok` | Resultado |
+|---|---:|
+| Llegadas autenticadas | 2, ambas de prueba |
+| Registros | 0 |
+| Pedidos pagados | 0 |
+| Pedidos pagados con cupón | 0 |
+
+Los dos accesos propios se excluyen de los resultados de campaña. Supabase registra acciones de cuentas autenticadas; no mide visitas anónimas. La consulta se realizó el 2026-12-01.
 
 ## Estado
 
-Publicación declarada en TikTok para el 2026-12-01. El enlace corto abre una página de publicación de TikTok; desde la respuesta pública no se pudieron confirmar el contenido ni sus estadísticas.
-
-Enlace: https://vt.tiktok.com/ZSs9H7SHw/
-Interacciones: 0 al 2026-12-01, según quien publicó el video. Vistas/reproducciones y alcance: no informados.
-La URL adicional proporcionada (`https://www.tiktok.com/@cuenta.imformatic/photo/7714423054125813012?is_from_webapp=1&sender_device=pc`) también apunta al post de TikTok, no al destino de la app. Se indica que la publicación incluye un enlace, pero su URL sigue pendiente de confirmar.
-
-Analítica externa: Google Analytics 4 (GA4). Propiedad creada; ID de medición `G-Z08S0RJXET` configurado en Render. La app implementa aceptación/rechazo antes de cargar la etiqueta. Falta desplegar la corrección de inicialización y verificar que los eventos lleguen a GA4 tras aceptar.
-
-Eventos esperados en GA4: `page_view` al aceptar la analítica y al cargar la app con aceptación guardada; `sign_up` tras un registro exitoso; `purchase` cuando el pedido queda pagado. Ver `page_view` no requiere crear un pedido ni llegar al pago.
-
-La tabla `eventos_embudo` registra llegadas de usuarios autenticados, altas con sesión y pedidos pagados. No mide visitas anónimas ni alcance de una publicación; esas métricas requieren una herramienta de analítica externa. El inicio de sesión se registra como llegada, no como alta. El parámetro `?ref=prueba` es únicamente para pruebas y no se debe atribuir a una campaña.
-
-## Datos por completar después de la campaña
-
-- Plataforma: TikTok
-- Fecha de publicación: 2026-12-01 (indicada por quien realizó la publicación)
-- Enlace de publicación: https://vt.tiktok.com/ZSs9H7SHw/
-- Enlace de la app con parámetro de origen de campaña: incluido según quien publicó, URL pendiente de confirmar; la URL adicional recibida corresponde al post
-- Enlace recomendado para una futura publicación o actualización (no confirmado como el enlace actual): `https://clienteb-cede-o-soledispa.onrender.com/?ref=tiktok&utm_source=tiktok&utm_medium=social&utm_campaign=hito3`
-- Interacciones reportadas: 0 al 2026-12-01; vistas/reproducciones y alcance: pendientes de consultar
-- Visitas, registros y conversiones de analítica externa: pendientes de configurar el ID en Render, desplegar y verificar eventos
-- Resultados de `eventos_embudo` (sin incluir `?ref=prueba`):
-
-## Evidencias
-
-- Estadísticas de la red social.
-- Analítica de terceros.
-- Resultado de consulta de `eventos_embudo`.
+La instrumentación de GA4 recibió `page_view`, `sign_up` y `purchase`. La atribución de estos eventos a la publicación de TikTok aún no está confirmada; se actualizará cuando GA4 muestre la fuente de campaña. No se registran datos personales en este informe.
