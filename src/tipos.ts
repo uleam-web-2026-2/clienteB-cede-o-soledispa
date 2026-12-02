@@ -1,5 +1,6 @@
 export type RolUsuario = 'cliente' | 'florista'
 export type EstadoPedido = 'recibido' | 'confirmado' | 'en_preparacion' | 'listo' | 'pagado' | 'cancelado'
+export type EstadoPago = 'pendiente' | 'pagado'
 
 export interface Cliente {
   id: string
@@ -45,6 +46,7 @@ export interface Pedido {
   cliente_id: string
   ramo_id: string
   estado: EstadoPedido
+  estado_pago: EstadoPago
   creado_en: string
   cliente?: Cliente
   ramo?: Ramo

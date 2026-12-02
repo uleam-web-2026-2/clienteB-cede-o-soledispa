@@ -34,7 +34,6 @@
     recibido: 'confirmado',
     confirmado: 'en_preparacion',
     en_preparacion: 'listo',
-    listo: 'pagado',
   }
   let coupon = ''
   let paymentMessage = ''
@@ -131,6 +130,10 @@
     return estados.includes(value as Pedido['estado'])
   }
 
+  function canPayOrder(order: Pedido): boolean {
+    return order.estado_pago === 'pendiente' && order.estado !== 'cancelado' && order.estado !== 'pagado'
+  }
+
   function readOrderFilter(): void {
     const stored = localStorage.getItem(FILTER_KEY)
     orderFilter = stored === 'todos' || (stored !== null && isEstado(stored))
@@ -183,12 +186,17 @@
 
   async function showOrder(order: Pedido) {
     selectedOrder = order
+    paymentMessage = ''
   }
 
   async function changeOrderStatus(order: Pedido): Promise<void> {
     if (userRole !== 'florista') return
     const nextStatus = siguienteEstado[order.estado]
     if (!nextStatus) return
+    if (order.estado_pago !== 'pagado') {
+      errorMessage = 'El pedido debe estar pagado antes de iniciar la preparación.'
+      return
+    }
 
     if (!navigator.onLine) {
       const operation = {
@@ -213,6 +221,7 @@
       .update({ estado: nextStatus })
       .eq('id', order.id)
       .eq('estado', order.estado)
+      .eq('estado_pago', 'pagado')
       .select('*, cliente:clientes(*), ramo:ramos(*), personalizacion:personalizaciones(*), detalle_pedido:detalles_pedido(*)')
       .maybeSingle()
 
@@ -241,7 +250,7 @@
   }
 
   async function cancelOrder(order: Pedido): Promise<void> {
-    if (userRole !== 'cliente' || order.estado !== 'recibido') return
+    if (userRole !== 'cliente' || order.estado !== 'recibido' || order.estado_pago !== 'pendiente') return
     if (!navigator.onLine) {
       errorMessage = 'Necesitas conexión para cancelar un pedido.'
       return
@@ -253,6 +262,7 @@
       .update({ estado: 'cancelado' })
       .eq('id', order.id)
       .eq('estado', 'recibido')
+      .eq('estado_pago', 'pendiente')
       .select('*, cliente:clientes(*), ramo:ramos(*), personalizacion:personalizaciones(*), detalle_pedido:detalles_pedido(*)')
       .maybeSingle()
 
@@ -278,7 +288,7 @@
     for (const operation of operations) {
       const { data: actual, error: actualError } = await supabase
         .from('pedidos')
-        .select('estado')
+        .select('estado, estado_pago')
         .eq('id', operation.pedidoId)
         .single()
 
@@ -300,11 +310,20 @@
         continue
       }
 
+      if (actual.estado_pago !== 'pagado') {
+        await removePendingStatus(operation.id)
+        selectedPendingStatus.delete(operation.pedidoId)
+        selectedPendingStatus = new Set(selectedPendingStatus)
+        syncMessage = `No se aplicó el cambio pendiente del pedido #${operation.numero}: primero debe registrarse el pago.`
+        continue
+      }
+
       const { data, error } = await supabase
         .from('pedidos')
         .update({ estado: operation.estadoNuevo })
         .eq('id', operation.pedidoId)
         .eq('estado', operation.estadoEsperado)
+        .eq('estado_pago', 'pagado')
         .select('estado')
         .maybeSingle()
 
@@ -330,24 +349,24 @@
     const detail = (event as CustomEvent<{ pedido: string }>).detail
     if (!detail?.pedido) return Promise.resolve()
     const order = orders.find((item) => item.numero === Number(detail.pedido))
-    if (!order || userRole !== 'cliente' || order.estado !== 'listo') {
-      paymentMessage = 'El pago solo está disponible para un pedido propio que esté listo.'
+    if (!order || userRole !== 'cliente' || !canPayOrder(order)) {
+      paymentMessage = 'Este pedido no está disponible para pago.'
       return Promise.resolve()
     }
-    paymentMessage = `Pago aprobado. El pedido #${order.numero} pasó a pagado.`
-    return changeOrderStatusToPaid(order)
+    return registerOrderPayment(order)
   }
 
-  async function changeOrderStatusToPaid(order: Pedido): Promise<void> {
-    if ((userRole !== 'cliente' && userRole !== 'florista') || order.estado !== 'listo') {
-      paymentMessage = 'Solo se puede marcar pagado un pedido listo.'
+  async function registerOrderPayment(order: Pedido): Promise<void> {
+    if (userRole !== 'cliente' || !canPayOrder(order)) {
+      paymentMessage = 'El pago solo está disponible para pedidos propios pendientes de pago.'
       return
     }
     const { data, error } = await supabase
       .from('pedidos')
-      .update({ estado: 'pagado' })
+      .update({ estado_pago: 'pagado' })
       .eq('id', order.id)
       .eq('estado', order.estado)
+      .eq('estado_pago', 'pendiente')
       .select('*, cliente:clientes(*), ramo:ramos(*), personalizacion:personalizaciones(*), detalle_pedido:detalles_pedido(*)')
       .maybeSingle()
     if (!error && data) {
@@ -355,11 +374,15 @@
       if (selectedOrder?.id === order.id) selectedOrder = data as Pedido
       await registrarEventoEmbudo('completado', order.id)
       trackAnalyticsEvent('purchase', { currency: 'USD' })
+      paymentMessage = `Pago aprobado. La florista ya puede iniciar el pedido #${order.numero}.`
     } else if (error) {
-      paymentMessage = `El pago fue aprobado, pero no se pudo actualizar el pedido: ${error.message}`
+      paymentMessage = `El módulo aprobó la prueba, pero no se registró el pago: ${error.message}`
     } else {
-      paymentMessage = 'El pago fue aprobado, pero el pedido cambió mientras se procesaba.'
+      paymentMessage = 'El pedido cambió durante el pago. No se registró el pago; verifica el estado actualizado.'
       await loadOrders()
+      if (selectedOrder?.id === order.id) {
+        selectedOrder = orders.find((current) => current.id === order.id) || null
+      }
     }
   }
 
@@ -652,18 +675,23 @@
               <tr>
                 <th scope="row">{order.numero}</th>
                 <td>{order.ramo?.tamano} · {order.ramo?.flores}<br /><small>{order.personalizacion?.ocasion} · {order.personalizacion?.colores}</small></td>
-                <td><span class="status-badge">{order.estado.replace('_', ' ')}</span></td>
+                <td>
+                  <span class="status-badge">{order.estado.replace('_', ' ')}</span><br />
+                  <small>Pago: {order.estado_pago === 'pagado' ? 'pagado' : 'pendiente'}</small>
+                </td>
                 <td>
                   {#if selectedPendingStatus.has(order.id)}
                     <span class="pending-note">Pendiente</span>
                   {/if}
                   <button class="link-button" type="button" on:click={() => showOrder(order)}>Ver detalle</button>
-                  {#if userRole === 'florista' && siguienteEstado[order.estado]}
+                  {#if userRole === 'florista' && order.estado_pago === 'pagado' && siguienteEstado[order.estado]}
                     <button class="link-button" type="button" on:click={() => changeOrderStatus(order)}>
                       Pasar a {siguienteEstado[order.estado]?.replace('_', ' ')}
                     </button>
+                  {:else if userRole === 'florista' && order.estado_pago !== 'pagado' && siguienteEstado[order.estado]}
+                    <small>Esperando el pago antes de iniciar.</small>
                   {/if}
-                  {#if userRole === 'cliente' && order.estado === 'recibido'}
+                  {#if userRole === 'cliente' && order.estado === 'recibido' && order.estado_pago === 'pendiente'}
                     <button class="link-button" type="button" on:click={() => cancelOrder(order)} disabled={offlineMode}>
                       Cancelar pedido
                     </button>
@@ -682,10 +710,11 @@
       <div><p class="eyebrow">Pago de prueba</p><h2 id="titulo-pagos">Módulo de pago</h2></div>
       {#if coupon}<p class="coupon" data-cupon>{coupon}: 10% de descuento</p>{/if}
     </div>
-    {#if selectedOrder && userRole === 'cliente' && selectedOrder.estado === 'listo'}
+    {#if selectedOrder && userRole === 'cliente' && canPayOrder(selectedOrder)}
       {#if paymentModuleLoading}
         <p class="state-note" role="status">Cargando el módulo de pago...</p>
       {:else if paymentAvailable}
+        <p class="state-note">Al pagar, el pedido no se podrá cancelar y no se realizan devoluciones.</p>
         <modulo-pago
           monto="45"
           pedido={String(selectedOrder.numero)}
@@ -696,12 +725,20 @@
       {:else}
         <p class="error-message" role="alert">El pago no está disponible ahora</p>
       {/if}
+    {:else if selectedOrder && userRole === 'cliente' && selectedOrder.estado_pago === 'pagado'}
+      <p class="state-note">Pago confirmado. La florista puede iniciar o continuar la preparación.</p>
+    {:else if selectedOrder && userRole === 'cliente' && selectedOrder.estado === 'cancelado'}
+      <p class="state-note">Este pedido está cancelado y no admite pago.</p>
     {:else if selectedOrder && userRole === 'cliente'}
-      <p class="state-note">El pago se habilita cuando la florista marque el pedido como listo.</p>
+      <p class="state-note">Este pedido no está disponible para pago.</p>
     {:else if selectedOrder && userRole === 'florista'}
-      <p class="state-note">La florista actualiza el estado desde el listado; el pago del cliente se habilita al estar listo.</p>
+      <p class="state-note">
+        {selectedOrder.estado_pago === 'pagado'
+          ? 'Pago confirmado. Puedes iniciar o continuar la preparación desde el listado.'
+          : 'El pedido está pendiente de pago. No se puede iniciar la preparación.'}
+      </p>
     {:else}
-      <p class="state-note">Inicia sesión y abre el detalle de un pedido listo para pagar.</p>
+      <p class="state-note">Inicia sesión y abre el detalle de un pedido para consultar su pago.</p>
     {/if}
     {#if paymentMessage}<p class="success-message" role="status">{paymentMessage}</p>{/if}
   </section>
@@ -715,6 +752,7 @@
       <div class="detail-grid">
         <p><strong>Cliente:</strong> {selectedOrder.cliente?.nombre} · {selectedOrder.cliente?.correo}</p>
         <p><strong>Ramo:</strong> {selectedOrder.ramo?.tamano}, {selectedOrder.ramo?.flores}, {selectedOrder.ramo?.follaje}</p>
+        <p><strong>Pago:</strong> {selectedOrder.estado_pago === 'pagado' ? 'Pagado' : 'Pendiente'}</p>
         <p><strong>Personalización:</strong> {selectedOrder.personalizacion?.ocasion}; colores {selectedOrder.personalizacion?.colores}; {selectedOrder.personalizacion?.envoltura}</p>
         <p><strong>Dedicatoria:</strong> {selectedOrder.personalizacion?.dedicatoria || 'Sin dedicatoria'}</p>
         <p><strong>Detalles:</strong> {selectedOrder.detalle_pedido?.preferencias}</p>

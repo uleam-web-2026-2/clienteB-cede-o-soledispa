@@ -4,6 +4,30 @@
 alter type public.estado_pedido add value if not exists 'pagado';
 alter type public.estado_pedido add value if not exists 'cancelado';
 
+-- The current payment module is simulated; production payments need server-verified confirmation.
+alter table public.pedidos
+  add column if not exists estado_pago text not null default 'pendiente';
+
+do $$
+begin
+  if not exists (
+    select 1
+    from pg_constraint
+    where conname = 'pedidos_estado_pago_check'
+      and conrelid = 'public.pedidos'::regclass
+  ) then
+    alter table public.pedidos
+      add constraint pedidos_estado_pago_check
+      check (estado_pago in ('pendiente', 'pagado'));
+  end if;
+end;
+$$;
+
+update public.pedidos
+set estado_pago = 'pagado'
+where estado::text = 'pagado'
+  and estado_pago = 'pendiente';
+
 create table if not exists public.perfiles (
   usuario_id uuid primary key references auth.users(id) on delete cascade,
   rol text not null check (rol in ('cliente', 'florista')),
@@ -107,22 +131,40 @@ declare
   rol text;
   transicion_permitida boolean := false;
 begin
+  rol := public.rol_actual();
+
+  if new.estado_pago is distinct from old.estado_pago then
+    if rol = 'cliente'
+      and public.es_propietario_pedido(old.id)
+      and old.estado_pago = 'pendiente'
+      and new.estado_pago = 'pagado'
+      and new.estado is not distinct from old.estado
+      and old.estado::text not in ('pagado', 'cancelado')
+    then
+      return new;
+    end if;
+
+    raise exception 'Solo el cliente propietario puede registrar el pago pendiente del pedido.'
+      using errcode = '42501';
+  end if;
+
   if new.estado is not distinct from old.estado then
     return new;
   end if;
 
-  rol := public.rol_actual();
-
   if rol = 'florista' then
     transicion_permitida :=
-      (old.estado::text = 'recibido' and new.estado::text = 'confirmado')
-      or (old.estado::text = 'confirmado' and new.estado::text = 'en_preparacion')
-      or (old.estado::text = 'en_preparacion' and new.estado::text = 'listo')
-      or (old.estado::text = 'listo' and new.estado::text = 'pagado');
+      old.estado_pago = 'pagado'
+      and (
+        (old.estado::text = 'recibido' and new.estado::text = 'confirmado')
+        or (old.estado::text = 'confirmado' and new.estado::text = 'en_preparacion')
+        or (old.estado::text = 'en_preparacion' and new.estado::text = 'listo')
+      );
   elsif rol = 'cliente' and public.es_propietario_pedido(old.id) then
     transicion_permitida :=
-      (old.estado::text = 'recibido' and new.estado::text = 'cancelado')
-      or (old.estado::text = 'listo' and new.estado::text = 'pagado');
+      old.estado_pago = 'pendiente'
+      and old.estado::text = 'recibido'
+      and new.estado::text = 'cancelado';
   end if;
 
   if not transicion_permitida then
@@ -167,6 +209,8 @@ drop policy if exists "pedidos propios o todos para florista" on public.pedidos;
 drop policy if exists "crear pedido propio" on public.pedidos;
 drop policy if exists "florista cambia estado" on public.pedidos;
 drop policy if exists "cliente cancela o paga pedido propio" on public.pedidos;
+drop policy if exists "cliente cancela pedido propio" on public.pedidos;
+drop policy if exists "cliente paga pedido propio" on public.pedidos;
 drop policy if exists "personalizaciones de pedidos visibles" on public.personalizaciones;
 drop policy if exists "crear personalizacion propia" on public.personalizaciones;
 drop policy if exists "detalles de pedidos visibles" on public.detalles_pedido;
@@ -229,18 +273,36 @@ for update to authenticated
 using (public.rol_actual() = 'florista')
 with check (public.rol_actual() = 'florista');
 
-create policy "cliente cancela o paga pedido propio"
+create policy "cliente cancela pedido propio"
 on public.pedidos
 for update to authenticated
 using (
   public.rol_actual() = 'cliente'
   and public.es_propietario_pedido(id)
-  and estado::text in ('recibido', 'listo')
+  and estado::text = 'recibido'
+  and estado_pago = 'pendiente'
 )
 with check (
   public.rol_actual() = 'cliente'
   and public.es_propietario_pedido(id)
-  and estado::text in ('cancelado', 'pagado')
+  and estado::text = 'cancelado'
+  and estado_pago = 'pendiente'
+);
+
+create policy "cliente paga pedido propio"
+on public.pedidos
+for update to authenticated
+using (
+  public.rol_actual() = 'cliente'
+  and public.es_propietario_pedido(id)
+  and estado::text in ('recibido', 'confirmado', 'en_preparacion', 'listo')
+  and estado_pago = 'pendiente'
+)
+with check (
+  public.rol_actual() = 'cliente'
+  and public.es_propietario_pedido(id)
+  and estado::text in ('recibido', 'confirmado', 'en_preparacion', 'listo')
+  and estado_pago = 'pagado'
 );
 
 create policy "personalizaciones de pedidos visibles"
@@ -284,7 +346,7 @@ grant select, insert on public.clientes, public.ramos,
   public.personalizaciones, public.detalles_pedido to authenticated;
 grant select on public.pedidos to authenticated;
 grant insert (cliente_id, ramo_id) on public.pedidos to authenticated;
-grant update (estado) on public.pedidos to authenticated;
+grant update (estado, estado_pago) on public.pedidos to authenticated;
 
 do $$
 declare
