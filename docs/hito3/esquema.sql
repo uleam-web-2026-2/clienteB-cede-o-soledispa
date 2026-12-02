@@ -26,4 +26,5 @@ for select
 to authenticated
 using (usuario_id = auth.uid());
 
+revoke all on public.eventos_embudo from public, anon, authenticated;
 grant insert, select on public.eventos_embudo to authenticated;

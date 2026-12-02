@@ -14,11 +14,11 @@ Roses Lolas gestiona pedidos de ramos personalizados y su preparación por parte
 
 ## Estados y reglas
 
-El pedido avanza de `recibido` a `confirmado`, `en_preparacion`, `listo` y `pagado`. El cliente puede cancelarlo mientras está `recibido`; la florista gestiona las transiciones de preparación. El cliente paga cuando el pedido está `listo`.
+El pedido conserva su estado operativo (`recibido`, `confirmado`, `en_preparacion`, `listo` o `cancelado`) y un estado de pago independiente (`pendiente` o `pagado`). El cliente puede pagar o cancelar mientras el pedido está recibido y pendiente; una vez pagado, no se cancela ni se devuelve el importe. La florista solo puede iniciar o avanzar la preparación después del pago.
 
 ## Roles
 
-- **Cliente:** crea pedidos y consulta o cancela únicamente los propios, según su estado.
-- **Florista:** consulta los pedidos y actualiza sus estados dentro de las transiciones permitidas.
+- **Cliente:** crea pedidos, consulta los propios, los cancela antes del pago y registra el pago.
+- **Florista:** consulta los pedidos y actualiza sus estados solo después del pago.
 
 La aplicación registra estas reglas mediante políticas RLS de Supabase. El detalle de validación está en [roles.md](hito3/pruebas/roles.md).

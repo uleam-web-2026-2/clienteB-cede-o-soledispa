@@ -1,49 +1,119 @@
 # Hito 3 · Roses Lolas
 
-## Resumen del producto
+## 1. Direcciones y acceso
 
-Aplicación web para gestionar pedidos de ramos personalizados, con acceso por roles, operación offline limitada, pago de prueba y asistencia de IA.
-
-| Servicio | Dirección |
+| Dato | Valor |
 |---|---|
-| Aplicación | [clienteb-cede-o-soledispa.onrender.com](https://clienteb-cede-o-soledispa.onrender.com) |
-| Módulo de pago | [roses-lolas-modulo-pago.onrender.com](https://roses-lolas-modulo-pago.onrender.com) |
-| Registro | `/#nuevo-pedido` |
-| Privacidad | `/privacidad.html` |
+| Dirección del producto | https://clienteb-cede-o-soledispa.onrender.com |
+| Dirección del módulo de pago | https://roses-lolas-modulo-pago.onrender.com |
+| Ruta del registro | `/#nuevo-pedido` |
+| Ruta del aviso de privacidad | `/privacidad.html` |
+| Usuario cliente de ejemplo | Cuentas de prueba Cliente A y Cliente B en Supabase Auth; no publicar credenciales |
+| Usuario florista de ejemplo | Cuenta de prueba florista en Supabase Auth; no publicar credenciales |
+| Registro de prueba | Pedido de prueba utilizado para validar pago, cancelación y preparación |
+| Rol que no puede cambiar estado | El cliente no cambia el estado operativo; solo cancela si el pedido sigue recibido y sin pagar |
 
-## Funcionalidad y validación
+Palabras legítimas de «Datos creíbles»: ninguna declarada.
 
-| Área | Resultado |
+## 2. Vista × consulta
+
+| Vista | Ruta | ¿Funciona? | Carga | Sin datos | Error |
+|---|---|---|---|---|---|
+| Listado de pedidos | `/#pedidos` | Sí | `Cargando datos desde Supabase...` | `No hay pedidos registrados todavía.` | `No se pudieron cargar los pedidos: ...` |
+| Detalle | `/#pedidos` | Sí | `Cargando datos desde Supabase...` | `No hay datos disponibles para este pedido.` | `No se pudo cargar el detalle del pedido.` |
+| Nuevo pedido | `/#nuevo-pedido` | Sí | `Guardando el pedido...` | No aplica | Texto del error bajo el formulario |
+| Sesión | `/#sesion` | Sí | `Ingresando...` | No aplica | `No se pudo iniciar sesión: ...` |
+| Pago | `/#pagos` | Sí | `Procesando el pago...` | Abre el detalle de un pedido | `El pago no está disponible ahora` |
+| Privacidad | `/privacidad.html` | Sí | No aplica | No aplica | No aplica |
+
+## 3. Matriz rol × tabla × operación
+
+| Tabla / operación | Sin sesión | Cliente | Florista | ¿Política escrita? |
+|---|---:|---:|---:|---|
+| `perfiles` leer | No | Sí, propio | Sí, propio | Sí |
+| `clientes` leer | No | Sí, propios | Sí | Sí |
+| `clientes` crear | No | Sí, propio | No | Sí |
+| `ramos` leer | No | Sí, propios o vinculados a sus pedidos | Sí | Sí |
+| `ramos` crear | No | Sí, propio | No | Sí |
+| `pedidos` leer | No | Sí, propios | Sí | Sí |
+| `pedidos` crear | No | Sí, propio | No | Sí |
+| `pedidos` pagar | No | Sí, propio y pendiente | No | Sí |
+| `pedidos` cambiar estado | No | Solo cancelar propio recibido y pendiente de pago | Sí, con pago y transiciones autorizadas | Sí |
+| `personalizaciones` leer | No | Sí, del pedido propio | Sí | Sí |
+| `personalizaciones` crear | No | Sí, en pedido propio | No | Sí |
+| `detalles_pedido` leer | No | Sí, del pedido propio | Sí | Sí |
+| `detalles_pedido` crear | No | Sí, en pedido propio | No | Sí |
+| `eventos_embudo` leer/escribir | No | Sí, propios | Sí, propios | Sí |
+
+Las pruebas SQL de lectura, aislamiento, roles, restricciones de pago y políticas de inserción reportaron PASS. También se revocó el permiso `SELECT` de `anon` en `eventos_embudo` y el usuario confirmó que la verificación posterior dio PASS. Ver [validación de roles y seguridad](hito3/pruebas/roles.md).
+
+## 4. Operación sin señal
+
+| Dato | Valor |
 |---|---|
-| Roles y seguridad | 13 políticas RLS en seis tablas. Se validó el acceso de cliente, florista y usuario anónimo; el detalle está en [roles.md](hito3/pruebas/roles.md). |
-| Pedidos | El cliente consulta y cancela sus pedidos en `recibido`; la florista gestiona pedidos y transiciones permitidas. |
-| Operación offline | La PWA conserva el shell y encola cambios de estado de pedidos ya cargados. Sesión, pedidos, IA y pago requieren conexión. |
-| Pago | Módulo independiente en HTTPS; aprobación y rechazo simulados. El cupón de prueba reduce $45 a $40,50. |
-| Asistente de IA | Propone datos del ramo; no inventa nombre ni teléfono. La persona revisa y confirma la propuesta. |
-| Dispositivos | Instalación y operación offline limitada comprobadas en Android y Chromium. |
+| Operación | Cambio de estado de pedidos |
+| Por qué | Es una operación frecuente y simple donde la florista puede perder cobertura |
+| Registro pendiente | IndexedDB, almacén `pending-status` |
+| Regla de conflicto | El estado actual de Supabase debe coincidir con el estado esperado; si cambió, se descarta el cambio local y se conserva el estado remoto |
 
-## Accesibilidad
+En producción se validó que un segundo cambio del mismo pedido se bloquea mientras el primero está pendiente y que se pueden cambiar pedidos distintos. Un cambio de un pedido pagado se sincronizó al reconectar. Estado en [validación local de la PWA](hito3/pwa/validacion_local.md).
 
-Lighthouse 13.6.0 obtuvo **100/100** en accesibilidad en producción y en el preview actualizado. También se comprobó navegación por teclado y lectura de controles con Narrador de Windows. Informes y alcance en [auditoria.md](auditoria.md).
+## 5. Contrato del módulo de pago
 
-## Campaña y embudo
+### Atributos
 
-| Fuente | Indicador observado |
+| Nombre | Tipo | Ejemplo |
+|---|---|---|
+| `monto` | número | `45` |
+| `pedido` | texto | `1001` |
+| `cupon` | texto | `BIENVENIDA10` |
+
+### Eventos
+
+| Nombre | Datos | Cuando sale |
+|---|---|---|
+| `pago-completado` | `pedido`, `monto`, `cupon` | Al aprobar la tarjeta 4242 4242 4242 4242 |
+| `pago-rechazado` | `pedido`, `mensaje` | Al rechazar el pago |
+
+Módulo de pago de prueba en una dirección HTTPS independiente; no procesa dinero real. En producción se validaron aprobación, rechazo, cancelación antes del pago y preparación posterior al pago.
+
+## 6. Asistente con IA
+
+| Dato | Valor |
 |---|---|
-| TikTok | 29 vistas, 3 me gusta, 1 comentario, 3 guardados; 11,7 s de visualización promedio y 55,6 % de finalización. |
-| GA4 | 6 `page_view`, 1 `sign_up` y 1 `purchase`; también 4 `scroll`, 2 `form_start`, 2 `session_start` y 1 `first_visit`. Son conteos agregados. |
-| Supabase | 2 llegadas, 0 registros y 0 pedidos pagados desde `tiktok`; las dos llegadas fueron pruebas propias. |
+| Qué hace | Propone flores, colores, ocasión y preferencias |
+| Proveedor | Google Gemini Flash |
+| Función | `asistente-pedido` |
+| Confirmación | La propuesta solo se aplica al pulsar «Confirmar propuesta» |
+| Clave en el navegador | No; se consulta la Edge Function y la clave se lee en el servidor |
 
-El enlace publicado usa `utm_source=tiktok&utm_medium=social&utm_campaign=hito3` y no activa el cupón. Las capturas de GA4 no muestran la fuente; por ello, sus eventos no se atribuyen a TikTok. El detalle y las fechas están en [registro.md](hito3/red_social/registro.md).
+## 7. Embudo
 
-## Pruebas con participantes
+| Fuente | Llegaron | Se registraron | Completaron con cupón |
+|---|---:|---:|---:|
+| Tabla Supabase (`origen=tiktok`) | 2, pruebas propias | 0 | 0 |
+| Analítica web (GA4) | 6 `page_view` | 1 `sign_up` | 1 `purchase`; no se confirmó atribución de campaña ni uso de cupón |
+| Red social (TikTok) | 29 vistas | No disponible | No disponible |
 
-Se realizaron cinco sesiones con personas ajenas al curso. La aclaración sobre la propuesta de IA quedó visible en la interfaz. En la sesión P3 no se completaron las tareas 3 y 4; el registro resumido está en [resultados.md](hito3/pruebas/resultados.md).
+Fecha de publicación: URL pública; la fecha exacta no está documentada.
+Analítica: GA4 recibe `page_view`, `sign_up` y `purchase`; falta confirmar atribución a `tiktok / social` o `hito3`.
 
-## Estado de cierre
+La comprobación en Android con modo avión y Supabase usando la URL pública fue reportada como completada.
 
-- **Validado:** seguridad, pedidos, pago de prueba, asistente de IA, PWA y accesibilidad.
-- **GA4:** recepción de `page_view`, `sign_up` y `purchase` confirmada. El evento `purchase` registra conteo, no valor ni ID de transacción.
-- **Pendiente de datos externos:** confirmar en GA4 la atribución `tiktok / social` o `hito3` y registrar los clics del enlace si TikTok los muestra.
+## 8. Recuadro de cumplimiento
 
-Evidencias detalladas: [pruebas RLS](hito3/pruebas/roles.md), [registro de campaña](hito3/red_social/registro.md), [validación local PWA](hito3/pwa/validacion_local.md) y [validación Android](hito3/pwa/validacion_android.md).
+- [x] Publicado con HTTPS
+- [x] Todas las vistas y todas las políticas
+- [x] Cinco pruebas con sus cambios
+- [x] Embudo medido con analítica de un tercero
+- [x] Operación sin señal con su conflicto
+- [x] Módulo de pago cargado desde su dirección
+- [x] Manifiesto, iconos e instalación comprobados localmente en Chromium
+- [x] Instalada físicamente desde Chrome en Android
+- [x] Primera/segunda visita y shell sin conexión comprobados en preview local
+- [x] Modo avión y Supabase comprobados en el dispositivo con la URL pública
+- [x] Asistente con IA, sin claves en el navegador
+- [x] Teclado y lector de pantalla
+- [x] Auditoría antes y después
+
+Resultados de las cinco sesiones: [pruebas con participantes](hito3/pruebas/resultados.md).

@@ -338,12 +338,13 @@ with check (
 );
 
 revoke all on public.perfiles, public.clientes, public.ramos, public.pedidos,
-  public.personalizaciones, public.detalles_pedido
+  public.personalizaciones, public.detalles_pedido, public.eventos_embudo
 from PUBLIC, anon, authenticated;
 
 grant select on public.perfiles to authenticated;
 grant select, insert on public.clientes, public.ramos,
   public.personalizaciones, public.detalles_pedido to authenticated;
+grant insert, select on public.eventos_embudo to authenticated;
 grant select on public.pedidos to authenticated;
 grant insert (cliente_id, ramo_id) on public.pedidos to authenticated;
 grant update (estado, estado_pago) on public.pedidos to authenticated;

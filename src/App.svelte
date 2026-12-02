@@ -197,6 +197,7 @@
       errorMessage = 'El pedido debe estar pagado antes de iniciar la preparación.'
       return
     }
+    if (selectedPendingStatus.has(order.id)) return
 
     if (!navigator.onLine) {
       const operation = {
@@ -208,8 +209,16 @@
         createdAt: new Date().toISOString(),
         kind: 'status-change' as const,
       }
-      await queueStatusChange(operation)
       selectedPendingStatus = new Set([...selectedPendingStatus, order.id])
+      try {
+        await queueStatusChange(operation)
+      } catch (error) {
+        selectedPendingStatus.delete(order.id)
+        selectedPendingStatus = new Set(selectedPendingStatus)
+        const detail = error instanceof Error ? error.message : String(error)
+        errorMessage = `No se pudo guardar el cambio sin conexión: ${detail}`
+        return
+      }
       pendingCount = (await listPendingStatus()).length
       errorMessage = `Cambio pendiente: el pedido #${order.numero} se guardó sin conexión.`
       return
@@ -680,11 +689,10 @@
                   <small>Pago: {order.estado_pago === 'pagado' ? 'pagado' : 'pendiente'}</small>
                 </td>
                 <td>
-                  {#if selectedPendingStatus.has(order.id)}
-                    <span class="pending-note">Pendiente</span>
-                  {/if}
                   <button class="link-button" type="button" on:click={() => showOrder(order)}>Ver detalle</button>
-                  {#if userRole === 'florista' && order.estado_pago === 'pagado' && siguienteEstado[order.estado]}
+                  {#if userRole === 'florista' && selectedPendingStatus.has(order.id)}
+                    <small class="pending-note">Cambio pendiente; espera la sincronización.</small>
+                  {:else if userRole === 'florista' && order.estado_pago === 'pagado' && siguienteEstado[order.estado]}
                     <button class="link-button" type="button" on:click={() => changeOrderStatus(order)}>
                       Pasar a {siguienteEstado[order.estado]?.replace('_', ' ')}
                     </button>

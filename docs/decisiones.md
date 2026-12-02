@@ -14,7 +14,9 @@ Lo que se pierde es mostrar en esta vista el precio, la forma de pago y el detal
 
 ## Declaración de IA
 
-Asistencia: GitHub Copilot para adaptar la pantalla semántica, los estilos responsivos y la documentación del taller a Roses Lolas.
+Asistencia de desarrollo: GitHub Copilot para adaptar la pantalla semántica, los estilos responsivos y la documentación del taller a Roses Lolas.
+
+Asistencia en el producto: Google Gemini Flash, mediante la Edge Function `asistente-pedido`, propone flores, colores, ocasión y preferencias a partir del texto o la imagen enviados por la persona. La propuesta se revisa y solo se aplica al formulario cuando la persona confirma; la IA no inventa datos personales ni guarda el pedido automáticamente.
 
 ## Decisiones del taller de la semana 10
 
@@ -27,11 +29,11 @@ Asistencia: GitHub Copilot para adaptar la pantalla semántica, los estilos resp
 
 ### 1. Operación sin señal
 
-**Qué elegimos:** cambiar el estado de un pedido de recibido a confirmado, confirmado a preparación, preparación a listo y listo a pagado.
+**Qué elegimos:** encolar transiciones de preparación solo para pedidos pagados: recibido a confirmado, confirmado a preparación y preparación a listo. El pago se registra aparte del estado operativo y requiere conexión.
 
 **Qué descartamos:** crear pedidos y consultar los datos de Supabase sin conexión. La app necesita el servicio para autenticar, cargar el rol y consultar pedidos; crear pedidos offline además requiere varias entidades relacionadas y escrituras que podrían quedar inconsistentes.
 
-**Por qué:** una vez que la florista cargó los pedidos con conexión, puede encolar cambios de estado en IndexedDB si pierde cobertura. La aplicación los sincroniza al recuperar conexión. Si otra persona cambió el mismo pedido desde otro rol, conserva el estado que encontró en Supabase y descarta la actualización local vieja. No permite encolar otro cambio para un pedido mientras el anterior siga pendiente. En un inicio en frío sin Internet, el shell PWA puede abrirse, pero no se cargan la cuenta, el rol ni los pedidos.
+**Por qué:** una vez que la florista cargó pedidos pagados con conexión, puede encolar cambios de preparación en IndexedDB si pierde cobertura. La aplicación los sincroniza al recuperar conexión. Si otra persona cambió el mismo pedido desde otro rol, conserva el estado que encontró en Supabase y descarta la actualización local vieja. No permite encolar otro cambio para un pedido mientras el anterior siga pendiente. En un inicio en frío sin Internet, el shell PWA puede abrirse, pero no se cargan la cuenta, el rol ni los pedidos.
 
 ### 2. Pago sin conexión
 
@@ -55,7 +57,7 @@ Asistencia: GitHub Copilot para adaptar la pantalla semántica, los estilos resp
 
 ### 5. Ajustes de usabilidad
 
-Se aclaró en el formulario que la IA propone datos del ramo y no inventa información personal. El cambio está visible en la interfaz; los resultados de las cinco sesiones están en [resultados.md](hito3/pruebas/resultados.md).
+Se aclaró en el formulario que la IA propone datos del ramo y no inventa información personal. El cambio está visible en la interfaz y se validó en las cinco sesiones de [resultados.md](hito3/pruebas/resultados.md).
 
 ### 6. Inteligencia artificial
 
